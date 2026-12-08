@@ -36,6 +36,16 @@ describe("seed data", () => {
     }
   });
 
+  it("links wheel products to market sets with unique tickers and an initial price record", async () => {
+    const p = await testPrisma.product.findUniqueOrThrow({ where: { slug: "evolving-skies-booster-box" }, include: { set: true, priceHistory: true } });
+    expect(p.ticker).toBe("EVS-BB");
+    expect(p.set?.slug).toBe("evolving-skies");
+    expect(p.priceHistory).toHaveLength(1);
+    expect(p.priceHistory[0].priceCents).toBe(p.valueCents);
+    const tickers = (await testPrisma.product.findMany({ where: { ticker: { not: null } }, select: { ticker: true } })).map((x) => x.ticker);
+    expect(new Set(tickers).size).toBe(tickers.length);
+  });
+
   it("seeds the default blocked states, settings and an admin", async () => {
     const codes = (await testPrisma.blockedState.findMany()).map((s) => s.code).sort();
     expect(codes).toEqual(["MT", "NV", "WA"]);
@@ -50,6 +60,8 @@ describe("seed data", () => {
     seedDb();
     expect(await testPrisma.wheel.count()).toBe(5);
     expect(await testPrisma.tier.count()).toBe(20);
-    expect(await testPrisma.product.count()).toBe(28);
+    expect(await testPrisma.product.count()).toBe(83);
+    expect(await testPrisma.cardSet.count()).toBe(27);
+    expect(await testPrisma.priceRecord.count()).toBe(83); // one initial record per product, none duplicated on re-seed
   });
 });

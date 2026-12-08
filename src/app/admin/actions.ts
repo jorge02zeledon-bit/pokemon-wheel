@@ -40,6 +40,7 @@ export async function saveProductAction(draft: unknown): Promise<ActionResult<{ 
   return run(async () => {
     const p = await saveProduct(admin.id, draft);
     revalidatePath("/admin/products");
+    revalidatePath("/market");
     return { id: p.id };
   });
 }
@@ -128,5 +129,27 @@ export async function finalizeWithdrawalAction(withdrawalId: string, status: "SU
   return run(async () => {
     await finalizeWithdrawal(withdrawalId, status, admin.id, note);
     revalidatePath("/admin/payments");
+  });
+}
+
+export async function saveSetAction(draft: unknown): Promise<ActionResult<{ id: string }>> {
+  const admin = await requireAdmin();
+  const { saveSet } = await import("@/server/admin/sets");
+  return run(async () => {
+    const s = await saveSet(admin.id, draft);
+    revalidatePath("/market");
+    revalidatePath(`/market/${s.slug}`);
+    revalidatePath("/admin/sets");
+    return { id: s.id };
+  });
+}
+
+export async function recordPriceAction(productId: string, priceCents: number, recordedAt: string, note: string): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  const { recordPrice } = await import("@/server/admin/sets");
+  return run(async () => {
+    await recordPrice(admin.id, productId, priceCents, new Date(recordedAt), note);
+    revalidatePath(`/admin/products/${productId}`);
+    revalidatePath("/market");
   });
 }

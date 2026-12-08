@@ -38,6 +38,11 @@ enum Rarity {
   CHASE
 }
 
+enum SetLanguage {
+  EN
+  JA
+}
+
 enum ProductCategory {
   BOOSTER_PACK
   BLISTER
@@ -196,21 +201,68 @@ model Tier {
   @@index([wheelId])
 }
 
+/// A TCG expansion ("set"). Groups products on the Market page and carries an
+/// original editorial article. Names are plain text; no logos or artwork.
+model CardSet {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  /// Short ticker prefix shown in the market, e.g. "EVS" for Evolving Skies.
+  code         String      @unique
+  name         String
+  /// Era / block, e.g. "Scarlet & Violet", "Sword & Shield".
+  series       String?
+  language     SetLanguage @default(EN)
+  releaseDate  DateTime?
+  /// One-line summary shown on cards and tickers.
+  summary      String?
+  articleTitle String?
+  /// Editorial article in plain paragraphs separated by blank lines.
+  article      String?
+  accentColor  String      @default("#22d3ee")
+  isPublished  Boolean     @default(true)
+  sortOrder    Int         @default(0)
+
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Append-only history of a product's listed value, recorded whenever an admin
+/// changes the value (or back-fills a dated price). Powers the market charts.
+model PriceRecord {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  priceCents Int
+  recordedAt DateTime @default(now())
+  /// "seed", "admin" or a future importer name.
+  source     String   @default("admin")
+  note       String?
+
+  @@index([productId, recordedAt])
+}
+
 /// A sealed product that can be awarded. Products are global: the same product
 /// (e.g. a 151 ETB) may appear in several wheels and shares one stock count.
 model Product {
-  id          String          @id @default(cuid())
-  slug        String          @unique
-  name        String
-  category    ProductCategory
+  id           String          @id @default(cuid())
+  slug         String          @unique
+  name         String
+  category     ProductCategory
+  /// Market ticker symbol, e.g. "EVS-BB". Unique when set.
+  ticker       String?         @unique
+  setId        String?
+  set          CardSet?        @relation(fields: [setId], references: [id], onDelete: SetNull)
+  priceHistory PriceRecord[]
   /// Listed market value in cents. Drives EV, RTP and buyback price.
-  valueCents  Int
+  valueCents   Int
   /// Units on hand and not yet awarded. Decremented atomically on a win.
-  stock       Int             @default(0)
+  stock        Int             @default(0)
   /// URL of an admin-uploaded photo. Null shows the placeholder image.
-  imageUrl    String?
-  description String?
-  isActive    Boolean         @default(true)
+  imageUrl     String?
+  description  String?
+  isActive     Boolean         @default(true)
 
   tiers      TierProduct[]
   spins      Spin[]

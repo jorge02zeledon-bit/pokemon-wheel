@@ -7,6 +7,7 @@ import { MobileNav } from "./MobileNav";
 
 const NAV = [
   { href: "/", label: "Wheels" },
+  { href: "/market", label: "Market" },
   { href: "/odds", label: "Odds & Rules" },
   { href: "/fair", label: "Provably Fair" },
   { href: "/faq", label: "FAQ" },

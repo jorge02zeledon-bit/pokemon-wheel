@@ -4,15 +4,16 @@
  * Creates the five launch wheels with their tiers and products, the default
  * blocked-state list, default settings and the bootstrap admin account.
  *
- * Idempotent: re-running updates wheels/tiers/products in place by slug, and
- * never resets stock below the current value or touches existing users'
- * balances. All values here are STARTING values; the admin panel is the
- * source of truth after first run.
+ * Idempotent and non-destructive: re-running creates anything missing (new
+ * sets, products, settings) but never overwrites admin-edited names, values,
+ * stock, articles or balances. All values here are STARTING values; the admin
+ * panel is the source of truth after first run.
  *
  * Data lives in ./seed-data.ts. Run with: npm run db:seed
  */
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type ProductCategory } from "@prisma/client";
 import { blockedStates, defaultSettings, products, wheels } from "./seed-data";
+import { sets } from "./seed-sets";
 import { hash } from "bcryptjs";
 import { randomBytes, createHash } from "node:crypto";
 
@@ -31,14 +32,48 @@ async function main() {
     }
   }
 
-  // Products: upsert by slug. Stock is only set on create.
+  // Sets (market section): upsert by slug; articles are starting content.
+  const setIds = new Map<string, string>();
+  for (const [i, st] of sets.entries()) {
+    const row = await prisma.cardSet.upsert({
+      where: { slug: st.slug },
+      create: {
+        slug: st.slug, code: st.code, name: st.name, series: st.series, language: st.language, releaseDate: new Date(st.releaseDate),
+        summary: st.summary, articleTitle: st.articleTitle, article: st.article, accentColor: st.accentColor, sortOrder: i,
+      },
+      update: { sortOrder: i }, // never overwrite admin-edited set text or dates
+    });
+    setIds.set(st.slug, row.id);
+  }
+
+  // Market metadata (set + ticker) for products, keyed by product slug.
+  const marketMeta = new Map<string, { setId: string; ticker: string; name: string; category: ProductCategory; valueCents: number }>();
+  for (const st of sets) {
+    for (const mp of st.products) {
+      marketMeta.set(mp.slug, { setId: setIds.get(st.slug)!, ticker: `${st.code}-${mp.symbol}`, name: mp.name, category: mp.category, valueCents: mp.valueCents });
+    }
+  }
+
+  // Products: upsert by slug. Stock is only set on create. A price record is
+  // written on create and whenever the listed value changes.
   const productIds = new Map<string, string>();
-  for (const p of products) {
+  const allProducts = [
+    ...products,
+    ...[...marketMeta.entries()].filter(([slug]) => !products.some((p) => p.slug === slug)).map(([slug, m]) => ({ slug, name: m.name, category: m.category, valueCents: m.valueCents, stock: 0 })),
+  ];
+  for (const p of allProducts) {
+    const meta = marketMeta.get(p.slug);
+    const existing = await prisma.product.findUnique({ where: { slug: p.slug } });
     const row = await prisma.product.upsert({
       where: { slug: p.slug },
-      create: { ...p },
-      update: { name: p.name, category: p.category, valueCents: p.valueCents, description: p.description },
+      create: { ...p, setId: meta?.setId, ticker: meta?.ticker },
+      // Existing products keep their admin-edited name, value and stock; the
+      // seed only attaches market metadata that is still missing.
+      update: { ...(existing?.setId ? {} : { setId: meta?.setId }), ...(existing?.ticker ? {} : { ticker: meta?.ticker }) },
     });
+    if (!existing) {
+      await prisma.priceRecord.create({ data: { productId: row.id, priceCents: p.valueCents, source: "seed", note: "Initial listing" } });
+    }
     productIds.set(p.slug, row.id);
   }
 
@@ -51,7 +86,7 @@ async function main() {
         slug: w.slug, name: w.name, tagline: w.tagline, description: w.description,
         spinPriceCents: w.spinPriceCents, accentColor: w.accentColor, sortOrder: i,
       },
-      update: { name: w.name, tagline: w.tagline, description: w.description, sortOrder: i },
+      update: { sortOrder: i }, // never overwrite admin-edited wheel text
     });
 
     const spinCount = await prisma.spin.count({ where: { wheelId: wheel.id } });
@@ -101,7 +136,7 @@ async function main() {
     console.warn("ADMIN_EMAIL / ADMIN_PASSWORD not set: no admin account created");
   }
 
-  console.log(`Seeded ${products.length} products, ${wheels.length} wheels, ${blockedStates.length} blocked states.`);
+  console.log(`Seeded ${allProducts.length} products, ${sets.length} sets, ${wheels.length} wheels, ${blockedStates.length} blocked states.`);
 }
 
 main()

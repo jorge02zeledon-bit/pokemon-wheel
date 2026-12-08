@@ -157,3 +157,30 @@ describe("admin", () => {
     expect((await testPrisma.order.findUniqueOrThrow({ where: { id: order.id } })).trackingNumber).toBe("9400 1111");
   });
 });
+
+describe("admin market", () => {
+  it("changing a product's value records a price point; unchanged saves do not; back-fill records dated points", async () => {
+    const adminId = (await testPrisma.user.findUniqueOrThrow({ where: { email: "admin@test.local" } })).id;
+    const { saveProduct } = await import("@/server/admin/products");
+    const { recordPrice, saveSet } = await import("@/server/admin/sets");
+    const p = await testPrisma.product.findUniqueOrThrow({ where: { slug: "evolving-skies-booster-box" } });
+    const before = await testPrisma.priceRecord.count({ where: { productId: p.id } });
+    const draft = { id: p.id, slug: p.slug, name: p.name, category: p.category, valueCents: p.valueCents, description: "", isActive: true, setId: p.setId ?? "", ticker: p.ticker ?? "" };
+    await saveProduct(adminId, draft);
+    expect(await testPrisma.priceRecord.count({ where: { productId: p.id } })).toBe(before);
+    await saveProduct(adminId, { ...draft, valueCents: p.valueCents + 5000 });
+    const recs = await testPrisma.priceRecord.findMany({ where: { productId: p.id }, orderBy: { recordedAt: "desc" } });
+    expect(recs).toHaveLength(before + 1);
+    expect(recs[0]).toMatchObject({ priceCents: p.valueCents + 5000, source: "admin" });
+    await expect(recordPrice(adminId, p.id, 100, new Date(Date.now() + 86_400_000), "")).rejects.toThrow(/past/);
+    await recordPrice(adminId, p.id, 150_000, new Date(Date.now() - 60 * 86_400_000), "back-fill");
+    expect(await testPrisma.priceRecord.count({ where: { productId: p.id } })).toBe(before + 2);
+    // Ticker uniqueness is enforced.
+    const other = await testPrisma.product.findUniqueOrThrow({ where: { slug: "brilliant-stars-booster-box" } });
+    await expect(saveProduct(adminId, { ...draft, id: other.id, slug: other.slug, name: other.name, category: other.category, valueCents: other.valueCents, ticker: "EVS-BB" })).rejects.toThrow(/already in use/);
+    // Sets: validation and save.
+    await expect(saveSet(adminId, { slug: "x", code: "toolongcode", name: "X", language: "EN", accentColor: "#000000", isPublished: true, sortOrder: 0 })).rejects.toThrow(/Code/);
+    const s = await saveSet(adminId, { slug: "test-set", code: "TST", name: "Test Set", language: "EN", releaseDate: "2026-01-01", accentColor: "#112233", isPublished: false, sortOrder: 0, article: "Para one.\n\nPara two." });
+    expect(s.releaseDate?.toISOString()).toBe("2026-01-01T00:00:00.000Z");
+  });
+});

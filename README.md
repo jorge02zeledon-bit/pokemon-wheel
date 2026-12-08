@@ -246,7 +246,7 @@ signatures in `parseWebhook`, add a `case` to the factory, set the env var.
    Migrations run automatically during the Vercel build (`npm run vercel-build`
    runs `prisma migrate deploy`). For the first deploy also set `RUN_SEED=true`
    plus `ADMIN_EMAIL` / `ADMIN_PASSWORD`; the build seeds the database once.
-   Remove `RUN_SEED` afterwards so later builds never reset product values.
+   The seed is non-destructive (it never overwrites admin edits), so you can set `RUN_SEED=true` again whenever a release adds new seed content such as market sets; remove it afterwards to keep builds fast.
 2. **Cloudflare R2:** create a bucket with public access (or a custom domain);
    create an API token; set `STORAGE_PROVIDER=s3`,
    `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `S3_BUCKET`,
