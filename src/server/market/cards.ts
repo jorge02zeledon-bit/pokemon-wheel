@@ -13,6 +13,7 @@ export interface CardQuote {
   priceVariant: string | null;
   pricedAt: Date | null;
   tcgplayerUrl: string | null;
+  imageUrl: string | null;
   change7d: PriceChange;
   change30d: PriceChange;
   changeAll: PriceChange;
@@ -29,7 +30,7 @@ function toQuote(c: Row, now: Date): CardQuote {
   const history = c.history.map((h) => ({ priceCents: h.priceCents, at: h.recordedAt }));
   const cur = c.priceCents ?? 0;
   return {
-    id: c.id, name: c.name, number: c.number, rarity: c.rarity, kind: c.kind, priceCents: c.priceCents, priceVariant: c.priceVariant, pricedAt: c.pricedAt, tcgplayerUrl: c.tcgplayerUrl,
+    id: c.id, name: c.name, number: c.number, rarity: c.rarity, kind: c.kind, priceCents: c.priceCents, priceVariant: c.priceVariant, pricedAt: c.pricedAt, tcgplayerUrl: c.tcgplayerUrl, imageUrl: c.imageUrl,
     change7d: c.priceCents === null ? { deltaCents: null, percent: null, fromCents: null } : changeOverDays(history, cur, 7, now),
     change30d: c.priceCents === null ? { deltaCents: null, percent: null, fromCents: null } : changeOverDays(history, cur, 30, now),
     changeAll: c.priceCents === null ? { deltaCents: null, percent: null, fromCents: null } : changeSinceListing(history, cur),
@@ -70,14 +71,14 @@ export async function getCard(id: string, now = new Date()) {
   return { ...toQuote(r, now), prices: r.prices as { subTypeName: string; lowPrice?: number | null; midPrice?: number | null; highPrice?: number | null; marketPrice?: number | null }[] | null, set: r.set, supertype: r.supertype, subtypes: r.subtypes };
 }
 
-export interface SetTopCard { setId: string; id: string; name: string; number: string; rarity: string | null; priceCents: number; symbol: string }
+export interface SetTopCard { setId: string; id: string; name: string; number: string; rarity: string | null; priceCents: number; symbol: string; imageUrl: string | null }
 
 /** The `n` most expensive cards of each given set, in one query. */
 export async function topCardsPerSet(setIds: string[], n = 3): Promise<Map<string, SetTopCard[]>> {
   if (setIds.length === 0) return new Map();
-  const rows = await prisma.$queryRaw<{ setId: string; id: string; name: string; number: string; rarity: string | null; priceCents: number; code: string }[]>`
-    SELECT r."setId", r.id, r.name, r.number, r.rarity, r."priceCents", r.code FROM (
-      SELECT c."setId", c.id, c.name, c.number, c.rarity, c."priceCents", s.code,
+  const rows = await prisma.$queryRaw<{ setId: string; id: string; name: string; number: string; rarity: string | null; priceCents: number; code: string; imageUrl: string | null }[]>`
+    SELECT r."setId", r.id, r.name, r.number, r.rarity, r."priceCents", r.code, r."imageUrl" FROM (
+      SELECT c."setId", c.id, c.name, c.number, c.rarity, c."priceCents", c."imageUrl", s.code,
              row_number() OVER (PARTITION BY c."setId" ORDER BY c."priceCents" DESC) AS rn
       FROM "Card" c JOIN "CardSet" s ON s.id = c."setId"
       WHERE c.kind = 'CARD' AND c."priceCents" IS NOT NULL AND c."setId" IN (${Prisma.join(setIds)})
@@ -85,7 +86,7 @@ export async function topCardsPerSet(setIds: string[], n = 3): Promise<Map<strin
   const out = new Map<string, SetTopCard[]>();
   for (const r of rows) {
     const list = out.get(r.setId) ?? [];
-    list.push({ setId: r.setId, id: r.id, name: r.name, number: r.number, rarity: r.rarity, priceCents: r.priceCents, symbol: `${r.code}-${r.number.split("/")[0]}` });
+    list.push({ setId: r.setId, id: r.id, name: r.name, number: r.number, rarity: r.rarity, priceCents: r.priceCents, symbol: `${r.code}-${r.number.split("/")[0]}`, imageUrl: r.imageUrl });
     out.set(r.setId, list);
   }
   return out;

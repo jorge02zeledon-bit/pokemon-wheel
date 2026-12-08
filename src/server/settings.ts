@@ -33,6 +33,11 @@ export const settingSchemas = {
   limitIncreaseCoolingHours: z.number().min(0),
   /** How many wins to show in the recent-wins feed. */
   recentWinsLimit: z.number().int().min(1).max(100),
+  /**
+   * Show card images (official artwork hosted by TCGplayer) on the market.
+   * OFF by default: turn on only after legal review of artwork use.
+   */
+  showCardImages: z.boolean(),
 } as const;
 
 export type SettingKey = keyof typeof settingSchemas;
@@ -50,6 +55,7 @@ export const SETTING_DEFAULTS: Settings = {
   demoRefillCooldownHours: 24,
   limitIncreaseCoolingHours: 24,
   recentWinsLimit: 20,
+  showCardImages: false,
 };
 
 /** Human-readable labels for the admin settings page. */
@@ -65,6 +71,7 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   demoRefillCooldownHours: "Demo refill cooldown (hours)",
   limitIncreaseCoolingHours: "Cooling-off for limit increases (hours)",
   recentWinsLimit: "Recent wins shown",
+  showCardImages: "Show card images on the market (legal review required)",
 };
 
 const CACHE_TTL_MS = 5_000;

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getMarketSet, listMarketSets } from "@/server/market/queries";
 import { listSetCards } from "@/server/market/cards";
 import { CardBoard } from "@/components/market/CardBoard";
+import { CardImage } from "@/components/market/CardImage";
+import { getSettings } from "@/server/settings";
 import { formatCents } from "@/lib/money";
 import { ProductRow } from "@/components/market/ProductRow";
 import { ChangeBadge } from "@/components/market/ChangeBadge";
@@ -19,7 +21,8 @@ export default async function MarketSetPage({ params }: PageProps<"/market/[slug
   const { slug } = await params;
   const set = await getMarketSet(slug);
   if (!set) notFound();
-  const [all, { cards, sealed }] = await Promise.all([listMarketSets(), listSetCards(set.id)]);
+  const [all, { cards, sealed }, settings] = await Promise.all([listMarketSets(), listSetCards(set.id), getSettings()]);
+  const showImages = settings.showCardImages;
   const chase = cards[0];
   const idx = all.findIndex((s) => s.slug === slug);
   const prev = all[idx + 1];
@@ -62,13 +65,16 @@ export default async function MarketSetPage({ params }: PageProps<"/market/[slug
         </div>
         <aside className="space-y-4">
           {chase && (
-            <div className="card p-4 text-sm" style={{ borderLeft: `3px solid ${set.accentColor}` }}>
+            <div className="card flex gap-3 p-4 text-sm" style={{ borderLeft: `3px solid ${set.accentColor}` }}>
+              <CardImage src={chase.imageUrl} alt={`${chase.name} ${chase.number}`} size={72} enabled={showImages} />
+              <div>
               <p className="text-[10px] uppercase tracking-wide text-muted">Chase card</p>
               <p className="font-mono text-xs font-bold text-accent">{chase.symbol}</p>
               <Link href={`/market/${set.slug}/cards/${chase.id}`} className="font-medium hover:text-accent">{chase.name}</Link>
               <p className="text-xs text-muted">{chase.number}{chase.rarity && ` · ${chase.rarity}`}</p>
               <p className="font-mono text-2xl font-black">{chase.priceCents !== null ? formatCents(chase.priceCents) : "—"}</p>
               <ChangeBadge change={chase.change30d} label="30d" />
+              </div>
             </div>
           )}
           <div className="card p-4 text-sm">
@@ -92,8 +98,8 @@ export default async function MarketSetPage({ params }: PageProps<"/market/[slug
         </aside>
       </div>
 
-      <CardBoard setSlug={set.slug} items={cards} title={`${set.name} chase board`} kind="CARD" />
-      <CardBoard setSlug={set.slug} items={sealed} title={`${set.name} sealed on TCGplayer`} kind="SEALED" initial={10} />
+      <CardBoard setSlug={set.slug} items={cards} title={`${set.name} chase board`} kind="CARD" showImages={showImages} />
+      <CardBoard setSlug={set.slug} items={sealed} title={`${set.name} sealed on TCGplayer`} kind="SEALED" initial={10} showImages={showImages} />
 
       {set.products.length > 0 && (
       <section className="card p-5" aria-labelledby="quotes">

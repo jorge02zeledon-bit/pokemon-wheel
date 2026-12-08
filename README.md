@@ -314,6 +314,9 @@ deliberately an environment variable, not an admin setting.
 - [ ] Trademark review of the site name, copy and product naming (no logos,
       characters, official artwork or brand fonts anywhere; only your own
       product photos uploaded).
+- [ ] Decide, with counsel, whether the market may show card images
+      (`showCardImages` setting, off by default): they are TCGplayer-hosted
+      official artwork.
 - [ ] Responsible-gambling obligations confirmed (helpline text, limits,
       self-exclusion durations, age verification standard).
 

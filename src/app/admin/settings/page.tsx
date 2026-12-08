@@ -19,6 +19,7 @@ export default async function AdminSettingsPage() {
     { key: "demoRefillCooldownHours", label: SETTING_LABELS.demoRefillCooldownHours, kind: "number" as const },
     { key: "limitIncreaseCoolingHours", label: SETTING_LABELS.limitIncreaseCoolingHours, kind: "number" as const },
     { key: "recentWinsLimit", label: SETTING_LABELS.recentWinsLimit, kind: "number" as const },
+    { key: "showCardImages", label: SETTING_LABELS.showCardImages, kind: "boolean" as const, help: "Card images are official artwork served from TCGplayer. Keep off until your attorney has cleared artwork use; the market works fully without them." },
   ];
   return (
     <div className="space-y-6">
@@ -27,7 +28,7 @@ export default async function AdminSettingsPage() {
         Launch mode: <span className={`badge ${config.realMoneyEnabled ? "bg-danger/20 text-danger" : "bg-warning/20 text-warning"}`}>{config.realMoneyEnabled ? "REAL MONEY ENABLED" : "DEMO MODE"}</span>
         <span className="ml-2 text-muted">Set by the REAL_MONEY_ENABLED environment variable, deliberately not editable here.</span>
       </p>
-      <SettingsForm initial={settings as unknown as Record<string, string | number>} fields={fields} />
+      <SettingsForm initial={settings as unknown as Record<string, string | number | boolean>} fields={fields} />
       <BlockedStates blocked={blocked} />
     </div>
   );

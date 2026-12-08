@@ -123,7 +123,7 @@ export async function syncGroup(groupId: number, fetchImpl: typeof fetch = fetch
   // Build every row first, then write in bulk: one multi-row upsert per chunk
   // and one createMany for price points, instead of two round trips per card.
   const now = new Date();
-  type RowT = { apiId: string; kind: "CARD" | "SEALED"; productId: number; name: string; number: string; rarity: string | null; supertype: string; subtypes: string[]; prices: object; priceCents: number | null; priceVariant: string | null; url: string | null };
+  type RowT = { apiId: string; kind: "CARD" | "SEALED"; productId: number; name: string; number: string; rarity: string | null; supertype: string; subtypes: string[]; prices: object; priceCents: number | null; priceVariant: string | null; url: string | null; imageUrl: string | null };
   const rows: RowT[] = [];
   const pricePoints: { apiId: string; priceCents: number }[] = [];
   for (const p of products) {
@@ -143,6 +143,7 @@ export async function syncGroup(groupId: number, fetchImpl: typeof fetch = fetch
       apiId, kind: card ? "CARD" : "SEALED", productId: p.productId, name: cardDisplayName(p), number: ext(p, "Number") ?? "", rarity: ext(p, "Rarity"),
       supertype: card ? (ext(p, "Card Type") ? "Pokémon" : "Trainer") : "Sealed", subtypes: [ext(p, "Card Type"), ext(p, "Stage")].filter((x): x is string => !!x),
       prices: prices.get(p.productId) ?? [], priceCents: head?.cents ?? null, priceVariant: head?.variant ?? null, url: p.url ?? null,
+      imageUrl: p.imageUrl && /^https:\/\//.test(p.imageUrl) ? p.imageUrl : null,
     });
   }
 
@@ -150,15 +151,15 @@ export async function syncGroup(groupId: number, fetchImpl: typeof fetch = fetch
   for (let i = 0; i < rows.length; i += CHUNK) {
     const chunk = rows.slice(i, i + CHUNK);
     const values = chunk.map(
-      (r) => Prisma.sql`(${cuid()}, ${set.id}, ${r.apiId}, ${r.kind}::"CardKind", ${r.productId}, ${r.name}, ${r.number}, ${r.rarity}, ${r.supertype}, ${r.subtypes}::text[], ${JSON.stringify(r.prices)}::jsonb, ${r.priceCents}, ${r.priceVariant}, ${now}, ${r.url}, ${now}, ${now})`,
+      (r) => Prisma.sql`(${cuid()}, ${set.id}, ${r.apiId}, ${r.kind}::"CardKind", ${r.productId}, ${r.name}, ${r.number}, ${r.rarity}, ${r.supertype}, ${r.subtypes}::text[], ${JSON.stringify(r.prices)}::jsonb, ${r.priceCents}, ${r.priceVariant}, ${now}, ${r.url}, ${r.imageUrl}, ${now}, ${now})`,
     );
     await prisma.$executeRaw`
-      INSERT INTO "Card" ("id", "setId", "apiId", "kind", "tcgplayerProductId", "name", "number", "rarity", "supertype", "subtypes", "prices", "priceCents", "priceVariant", "pricedAt", "tcgplayerUrl", "createdAt", "updatedAt")
+      INSERT INTO "Card" ("id", "setId", "apiId", "kind", "tcgplayerProductId", "name", "number", "rarity", "supertype", "subtypes", "prices", "priceCents", "priceVariant", "pricedAt", "tcgplayerUrl", "imageUrl", "createdAt", "updatedAt")
       VALUES ${Prisma.join(values)}
       ON CONFLICT ("apiId") DO UPDATE SET
         "setId" = EXCLUDED."setId", "kind" = EXCLUDED."kind", "tcgplayerProductId" = EXCLUDED."tcgplayerProductId", "name" = EXCLUDED."name", "number" = EXCLUDED."number",
         "rarity" = EXCLUDED."rarity", "supertype" = EXCLUDED."supertype", "subtypes" = EXCLUDED."subtypes", "prices" = EXCLUDED."prices", "priceCents" = EXCLUDED."priceCents",
-        "priceVariant" = EXCLUDED."priceVariant", "pricedAt" = EXCLUDED."pricedAt", "tcgplayerUrl" = EXCLUDED."tcgplayerUrl", "updatedAt" = EXCLUDED."updatedAt"`;
+        "priceVariant" = EXCLUDED."priceVariant", "pricedAt" = EXCLUDED."pricedAt", "tcgplayerUrl" = EXCLUDED."tcgplayerUrl", "imageUrl" = EXCLUDED."imageUrl", "updatedAt" = EXCLUDED."updatedAt"`;
   }
 
   if (pricePoints.length > 0) {

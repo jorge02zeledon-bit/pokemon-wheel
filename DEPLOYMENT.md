@@ -41,6 +41,9 @@ deploy that adds the importer, run **Admin → Market sets & reports → Sync al
 sets now** once; the daily cron then keeps prices fresh. The market pages
 credit TCGplayer/TCGCSV as required by TCGCSV's usage guidelines.
 
+Card images are imported as links only and stay hidden until Admin → Settings
+→ "Show card images" is switched on (needs legal sign-off first).
+
 ## Still to do before real money
 
 See README §9. The deployment-specific items:

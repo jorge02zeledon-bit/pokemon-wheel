@@ -18,6 +18,7 @@ export interface TcgProduct {
   cleanName?: string;
   groupId: number;
   url?: string;
+  imageUrl?: string;
   extendedData?: { name: string; displayName?: string; value: string }[];
 }
 export interface TcgGroup {

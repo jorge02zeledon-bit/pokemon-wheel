@@ -272,6 +272,9 @@ model Card {
   /// Date the price source last updated.
   pricedAt     DateTime?
   tcgplayerUrl String?
+  /// Link to the card image on TCGplayer's CDN (official artwork). Only
+  /// rendered when the `showCardImages` setting is on; off by default.
+  imageUrl     String?
 
   history CardPriceRecord[]
 

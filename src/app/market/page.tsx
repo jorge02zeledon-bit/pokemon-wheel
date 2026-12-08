@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { listMarketSets, summarize } from "@/server/market/queries";
 import { cardCounts, cardCountsPerSet, topCards, topCardsPerSet } from "@/server/market/cards";
 import { SetTile } from "@/components/market/SetTile";
+import { CardImage, CardImageCredit } from "@/components/market/CardImage";
+import { getSettings } from "@/server/settings";
 import { formatCents } from "@/lib/money";
 import { formatPercent } from "@/lib/market";
 import { TickerTape } from "@/components/market/TickerTape";
@@ -15,7 +17,8 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
   const sp = await searchParams;
   const lang = sp.lang === "EN" || sp.lang === "JA" ? sp.lang : null;
   const q = typeof sp.q === "string" ? sp.q.toLowerCase() : "";
-  const [all, chase, counts] = await Promise.all([listMarketSets(), topCards(10), cardCounts()]);
+  const [all, chase, counts, settings] = await Promise.all([listMarketSets(), topCards(10), cardCounts(), getSettings()]);
+  const showImages = settings.showCardImages;
   const m = summarize(all);
   const sets = all.filter((s) => (!lang || s.language === lang) && (!q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || s.products.some((p) => p.ticker.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))));
   const [perSet, perSetCounts] = await Promise.all([topCardsPerSet(sets.map((s) => s.id), 3), cardCountsPerSet(sets.map((s) => s.id))]);
@@ -85,6 +88,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
           <ol className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {chase.map((c, i) => (
               <li key={c.id} className="rounded-xl border border-border bg-bg/40 p-3">
+                <CardImage src={c.imageUrl} alt="" size={56} enabled={showImages} />
                 <p className="font-mono text-xs text-muted">#{i + 1} · <span className="font-bold" style={{ color: c.set.accentColor }}>{c.symbol}</span></p>
                 <Link href={`/market/${c.set.slug}/cards/${c.id}`} className="block truncate text-sm font-medium hover:text-accent" title={c.name}>{c.name}</Link>
                 <p className="truncate text-[11px] text-muted">{c.set.name} · {c.number}{c.rarity && ` · ${c.rarity}`}</p>
@@ -93,6 +97,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
               </li>
             ))}
           </ol>
+          <div className="mt-2"><CardImageCredit enabled={showImages} /></div>
         </section>
       )}
 
@@ -100,7 +105,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sets.length === 0 && <p className="card p-6 text-center text-muted sm:col-span-full">No sets match.</p>}
-        {sets.map((s) => <SetTile key={s.id} set={s} topCards={perSet.get(s.id) ?? []} cardCount={perSetCounts.get(s.id) ?? 0} />)}
+        {sets.map((s) => <SetTile key={s.id} set={s} topCards={perSet.get(s.id) ?? []} cardCount={perSetCounts.get(s.id) ?? 0} showImages={showImages} />)}
       </div>
 
       <p className="text-xs text-muted">

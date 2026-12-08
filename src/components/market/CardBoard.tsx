@@ -7,12 +7,13 @@ import { formatCents } from "@/lib/money";
 import { variantLabel } from "@/lib/card-prices";
 import { ChangeBadge } from "./ChangeBadge";
 import { Sparkline } from "./Sparkline";
+import { CardImage, CardImageCredit } from "./CardImage";
 
 /**
  * Ranked card list for a set with search and "show more". Rendered client-side
  * so a 250-card set stays snappy; no card images, text only.
  */
-export function CardBoard({ setSlug, items, title, initial = 25, kind }: { setSlug: string; items: CardQuote[]; title: string; initial?: number; kind: "CARD" | "SEALED" }) {
+export function CardBoard({ setSlug, items, title, initial = 25, kind, showImages = false }: { setSlug: string; items: CardQuote[]; title: string; initial?: number; kind: "CARD" | "SEALED"; showImages?: boolean }) {
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(initial);
   const filtered = useMemo(() => {
@@ -36,12 +37,15 @@ export function CardBoard({ setSlug, items, title, initial = 25, kind }: { setSl
           return (
             <li key={c.id} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_7rem_6rem_6rem_6rem]">
               <span className="font-mono text-xs text-muted">#{i + 1}</span>
+              <div className="flex min-w-0 items-center gap-3">
+              <CardImage src={c.imageUrl} alt="" size={40} enabled={showImages} />
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-x-2">
                   <span className="font-mono text-xs font-bold text-accent">{c.symbol}</span>
                   <Link href={`/market/${setSlug}/cards/${c.id}`} className="truncate font-medium hover:text-accent">{c.name}</Link>
                 </p>
                 <p className="text-xs text-muted">{kind === "CARD" ? <>{c.number}{c.rarity && ` · ${c.rarity}`}</> : "Sealed"}{c.priceVariant && c.priceVariant !== "Normal" && ` · ${variantLabel(c.priceVariant)}`}</p>
+              </div>
               </div>
               <div className="hidden sm:block"><Sparkline points={c.spark} up={up} width={96} height={28} /></div>
               <div className="text-right font-mono font-semibold">{c.priceCents === null ? <span className="text-muted">—</span> : formatCents(c.priceCents)}</div>
@@ -55,6 +59,7 @@ export function CardBoard({ setSlug, items, title, initial = 25, kind }: { setSl
         <button type="button" className="btn-secondary mt-3 w-full" onClick={() => setLimit((l) => l + 50)}>Show more ({filtered.length - shown.length} remaining)</button>
       )}
       {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted">No matches.</p>}
+      <div className="mt-3"><CardImageCredit enabled={showImages} /></div>
     </section>
   );
 }

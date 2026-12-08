@@ -2,9 +2,10 @@ import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import type { MarketSet } from "@/server/market/queries";
 import type { SetTopCard } from "@/server/market/cards";
+import { CardImage } from "./CardImage";
 
 /** Compact index tile for a set: chase cards, top sealed listing, counts. */
-export function SetTile({ set, topCards, cardCount }: { set: MarketSet; topCards: SetTopCard[]; cardCount: number }) {
+export function SetTile({ set, topCards, cardCount, showImages = false }: { set: MarketSet; topCards: SetTopCard[]; cardCount: number; showImages?: boolean }) {
   const topProduct = set.products[0];
   return (
     <article className="card flex flex-col gap-3 p-4" style={{ borderTop: `3px solid ${set.accentColor}` }}>
@@ -19,7 +20,8 @@ export function SetTile({ set, topCards, cardCount }: { set: MarketSet; topCards
         <ol className="space-y-1 text-sm">
           {topCards.map((c, i) => (
             <li key={c.id} className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate"><span className="font-mono text-[11px] text-muted">#{i + 1} </span><Link href={`/market/${set.slug}/cards/${c.id}`} className="hover:text-accent">{c.name}</Link> <span className="text-[11px] text-muted">{c.number}</span></span>
+              <CardImage src={c.imageUrl} alt="" size={28} enabled={showImages} />
+              <span className="min-w-0 flex-1 truncate"><span className="font-mono text-[11px] text-muted">#{i + 1} </span><Link href={`/market/${set.slug}/cards/${c.id}`} className="hover:text-accent">{c.name}</Link> <span className="text-[11px] text-muted">{c.number}</span></span>
               <span className="shrink-0 font-mono font-semibold">{formatCents(c.priceCents, { compact: c.priceCents >= 10000 })}</span>
             </li>
           ))}

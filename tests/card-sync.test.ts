@@ -31,6 +31,8 @@ describe("card importer", () => {
     expect(chase.rarity).toBe("Special Illustration Rare");
     expect(chase.priceCents).toBeGreaterThan(10_000);
     expect(chase.priceVariant).toBe("Holofoil");
+    expect(chase.imageUrl).toMatch(/^https:\/\/tcgplayer-cdn/); // link only; rendering is gated by a setting
+    expect(cards.find((c) => c.number === "006/165")?.imageUrl).toBeNull();
     expect(cards.find((c) => c.name === "151 Elite Trainer Box")?.kind).toBe("SEALED");
     expect(await testPrisma.cardPriceRecord.count()).toBe(r1.priced);
 
