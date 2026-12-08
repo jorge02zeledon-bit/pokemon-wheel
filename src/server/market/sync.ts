@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { cardDisplayName, ext, headlinePriceCents, isCard, isExpansionGroup, parentGroup, type TcgGroup, type TcgPrice, type TcgProduct } from "@/lib/card-prices";
 
@@ -49,12 +50,33 @@ export function cleanSetName(name: string): string {
   return name.replace(/^[A-Za-z0-9]{2,8}:\s*/, "").replace(/\s+Base Set$/, "").trim();
 }
 
+/** TCGplayer names that differ from the names used in our seeded reports. */
+const NAME_ALIASES: Record<string, string> = { "Terastal Fest ex": "Terastal Festival ex", "High Class Pack: MEGA Dream ex": "MEGA Dream ex" };
+
+/**
+ * Find a set that was created before the importer existed (seeded reports,
+ * admin-made sets) and has no TCGplayer link yet: same language and either
+ * the same code as the group's abbreviation or the same (cleaned) name.
+ */
+async function findUnlinkedSet(g: TcgGroup, language: "EN" | "JA") {
+  const name = cleanSetName(g.name);
+  const names = [name, NAME_ALIASES[name] ?? name];
+  const or: Prisma.CardSetWhereInput[] = names.map((n) => ({ name: { equals: n, mode: "insensitive" as const } }));
+  if (g.abbreviation && /^[A-Za-z0-9]{2,6}$/.test(g.abbreviation)) or.push({ code: g.abbreviation.toUpperCase() });
+  return prisma.cardSet.findFirst({ where: { tcgGroupId: null, language, OR: or }, orderBy: { sortOrder: "asc" } });
+}
+
 /** Create or update the CardSet row for a TCGplayer group, keeping admin-edited text. */
 export async function upsertSetFromGroup(g: TcgGroup) {
   const language = g.categoryId === CATEGORIES.JA ? "JA" : "EN";
-  const existing = await prisma.cardSet.findFirst({ where: { tcgGroupId: g.groupId } });
   const releaseDate = g.publishedOn ? new Date(`${g.publishedOn.slice(0, 10)}T00:00:00Z`) : null;
-  if (existing) return prisma.cardSet.update({ where: { id: existing.id }, data: { ptcgoCode: g.abbreviation ?? existing.ptcgoCode, releaseDate: existing.releaseDate ?? releaseDate } });
+  const existing = (await prisma.cardSet.findFirst({ where: { tcgGroupId: g.groupId } })) ?? (await findUnlinkedSet(g, language));
+  if (existing) {
+    return prisma.cardSet.update({
+      where: { id: existing.id },
+      data: { tcgGroupId: g.groupId, ptcgoCode: g.abbreviation ?? existing.ptcgoCode, releaseDate: existing.releaseDate ?? releaseDate },
+    });
+  }
 
   const name = cleanSetName(g.name);
   let slug = slugify(name);
@@ -133,6 +155,7 @@ export async function syncStalestSets(limit: number, fetchImpl: typeof fetch = f
     byCat.set(cat, groups);
     for (const g of defaultImportable(groups)) { importable.push(g); await upsertSetFromGroup(g); }
   }
+  await splitLegacyUnovaSet();
   await pruneAutoRegisteredSets(importable);
   await tidyAutoRegisteredNames();
   const rows = await prisma.cardSet.findMany({
@@ -165,6 +188,25 @@ export async function pruneAutoRegisteredSets(importable: TcgGroup[]): Promise<n
     if (stale || empty) { await prisma.cardSet.delete({ where: { id: c.id } }); removed++; }
   }
   return removed;
+}
+
+/**
+ * One-off migration of data seeded before the Unova pair was split: move the
+ * combined "Black Bolt & White Flare" set's products to the two real sets and
+ * remove it. No-op once done.
+ */
+export async function splitLegacyUnovaSet(): Promise<void> {
+  const legacy = await prisma.cardSet.findUnique({ where: { slug: "black-bolt-white-flare" } });
+  if (!legacy) return;
+  const [bolt, flare] = await Promise.all([
+    prisma.cardSet.findFirst({ where: { name: { equals: "Black Bolt", mode: "insensitive" }, language: "EN", id: { not: legacy.id } } }),
+    prisma.cardSet.findFirst({ where: { name: { equals: "White Flare", mode: "insensitive" }, language: "EN", id: { not: legacy.id } } }),
+  ]);
+  if (!bolt || !flare) return; // wait until both real sets exist
+  await prisma.product.updateMany({ where: { setId: legacy.id, slug: { startsWith: "black-bolt" } }, data: { setId: bolt.id } });
+  await prisma.product.updateMany({ where: { setId: legacy.id, slug: { startsWith: "white-flare" } }, data: { setId: flare.id } });
+  await prisma.product.updateMany({ where: { setId: legacy.id }, data: { setId: null } });
+  await prisma.cardSet.delete({ where: { id: legacy.id } });
 }
 
 /** Fix names of auto-registered sets that still carry a "CODE: " prefix. */

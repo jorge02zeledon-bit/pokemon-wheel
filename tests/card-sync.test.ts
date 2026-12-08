@@ -48,6 +48,18 @@ describe("card importer", () => {
     expect(await testPrisma.cardPriceRecord.count({ where: { cardId: chase.id } })).toBe(2);
   });
 
+  it("links pre-existing sets without a TCGplayer id by code or name instead of duplicating them", async () => {
+    // Simulate a production database seeded before the importer: strip the links.
+    await testPrisma.cardSet.updateMany({ where: { slug: { in: ["evolving-skies", "ascended-heroes", "terastal-festival-ex"] } }, data: { tcgGroupId: null, ptcgoCode: null } });
+    const evs = await upsertSetFromGroup({ groupId: 2848, name: "SWSH07: Evolving Skies", abbreviation: "EVS", publishedOn: "2021-08-27T00:00:00", categoryId: 3 });
+    expect(evs.slug).toBe("evolving-skies"); // matched by code
+    const ash = await upsertSetFromGroup({ groupId: 24541, name: "ME: Ascended Heroes", abbreviation: "ASC", publishedOn: "2026-01-30T00:00:00", categoryId: 3 });
+    expect(ash.slug).toBe("ascended-heroes"); // code differs (ASH vs ASC): matched by name
+    const tfx = await upsertSetFromGroup({ groupId: 23909, name: "SV8a: Terastal Fest ex", abbreviation: "SV8a", publishedOn: "2024-12-06T00:00:00", categoryId: 85 });
+    expect(tfx.slug).toBe("terastal-festival-ex"); // matched through the name alias
+    expect(await testPrisma.cardSet.count({ where: { slug: { startsWith: "evolving-skies" } } })).toBe(1);
+  });
+
   it("registers unknown groups as new sets with clean names and unique codes", async () => {
     const g = { groupId: 999001, name: "SV07: Stellar Crown", abbreviation: "SCR", isSupplemental: false, publishedOn: "2024-09-13T00:00:00", categoryId: 3 };
     const s = await upsertSetFromGroup(g);

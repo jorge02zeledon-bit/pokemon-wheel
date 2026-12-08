@@ -170,7 +170,7 @@ export async function syncSetCardsAction(tcgGroupId: number): Promise<ActionResu
 /** Registers every importable set from TCGCSV and returns the ones still needing a sync (for the admin loop). */
 export async function registerSetsAction(): Promise<ActionResult<{ pending: { tcgGroupId: number; name: string }[]; total: number }>> {
   await requireAdmin();
-  const { fetchGroups, defaultImportable, upsertSetFromGroup, pruneAutoRegisteredSets, tidyAutoRegisteredNames, CATEGORIES } = await import("@/server/market/sync");
+  const { fetchGroups, defaultImportable, upsertSetFromGroup, pruneAutoRegisteredSets, tidyAutoRegisteredNames, splitLegacyUnovaSet, CATEGORIES } = await import("@/server/market/sync");
   const { prisma } = await import("@/server/db");
   return run(async () => {
     const importable = [];
@@ -178,6 +178,7 @@ export async function registerSetsAction(): Promise<ActionResult<{ pending: { tc
       const groups = await fetchGroups(cat);
       for (const g of defaultImportable(groups)) { importable.push(g); await upsertSetFromGroup(g); }
     }
+    await splitLegacyUnovaSet();
     await pruneAutoRegisteredSets(importable);
     await tidyAutoRegisteredNames();
     const rows = await prisma.cardSet.findMany({ where: { tcgGroupId: { not: null } }, orderBy: [{ cardsSyncedAt: { sort: "asc", nulls: "first" } }, { releaseDate: "desc" }], select: { tcgGroupId: true, name: true } });
