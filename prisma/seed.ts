@@ -39,9 +39,9 @@ async function main() {
       where: { slug: st.slug },
       create: {
         slug: st.slug, code: st.code, name: st.name, series: st.series, language: st.language, releaseDate: new Date(st.releaseDate),
-        summary: st.summary, articleTitle: st.articleTitle, article: st.article, accentColor: st.accentColor, sortOrder: i,
+        summary: st.summary, articleTitle: st.articleTitle, article: st.article, accentColor: st.accentColor, sortOrder: i, apiSetId: st.apiSetId, tcgGroupId: st.tcgGroupId,
       },
-      update: { sortOrder: i }, // never overwrite admin-edited set text or dates
+      update: { sortOrder: i, ...(st.apiSetId ? { apiSetId: st.apiSetId } : {}), ...(st.tcgGroupId ? { tcgGroupId: st.tcgGroupId } : {}) }, // never overwrite admin-edited set text or dates
     });
     setIds.set(st.slug, row.id);
   }
@@ -102,6 +102,16 @@ async function main() {
         },
       });
     }
+  }
+
+  // Legacy cleanup: the combined "Black Bolt & White Flare" set was split in two.
+  const legacy = await prisma.cardSet.findUnique({ where: { slug: "black-bolt-white-flare" } });
+  if (legacy) {
+    for (const [slug, m] of marketMeta) {
+      await prisma.product.updateMany({ where: { slug, setId: legacy.id }, data: { setId: m.setId } });
+    }
+    await prisma.product.updateMany({ where: { setId: legacy.id }, data: { setId: null } });
+    await prisma.cardSet.delete({ where: { id: legacy.id } });
   }
 
   for (const s of blockedStates) {

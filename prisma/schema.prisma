@@ -43,6 +43,11 @@ enum SetLanguage {
   JA
 }
 
+enum CardKind {
+  CARD
+  SEALED
+}
+
 enum ProductCategory {
   BOOSTER_PACK
   BLISTER
@@ -222,10 +227,70 @@ model CardSet {
   isPublished  Boolean     @default(true)
   sortOrder    Int         @default(0)
 
+  /// Pokémon TCG API set id (e.g. "sv3pt5"), kept as a cross-reference.
+  apiSetId      String?   @unique
+  /// TCGplayer group id (via TCGCSV) used by the card and price importer.
+  tcgGroupId    Int?      @unique
+  /// Official three-letter set code from the API, when known.
+  ptcgoCode     String?
+  /// Number of cards reported by the API (printed total).
+  cardCount     Int?
+  cardsSyncedAt DateTime?
+
   products Product[]
+  cards    Card[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// A single card in a set, imported from the Pokémon TCG API with its current
+/// TCGplayer market price. Text data only: no card images are stored or shown.
+model Card {
+  id    String  @id @default(cuid())
+  setId String
+  set   CardSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+
+  /// External id, e.g. "tcg-123456" (TCGplayer product id) or "sv3pt5-199".
+  apiId              String   @unique
+  /// CARD for singles, SEALED for boxes/ETBs/tins/etc. listed under the set.
+  kind               CardKind @default(CARD)
+  tcgplayerProductId Int?     @unique
+  name               String
+  number             String
+  rarity             String?
+  supertype          String
+  subtypes           String[]
+  artist             String?
+
+  /// Highest TCGplayer market price across the card's printings, in cents.
+  priceCents   Int?
+  /// Which printing that price belongs to (holofoil, normal, reverseHolofoil…).
+  priceVariant String?
+  /// All variants' low/mid/high/market prices from the API, for the card page.
+  prices       Json?
+  /// Date the price source last updated.
+  pricedAt     DateTime?
+  tcgplayerUrl String?
+
+  history CardPriceRecord[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([setId, priceCents])
+  @@index([priceCents])
+}
+
+/// Append-only history of a card's market price (recorded when it changes).
+model CardPriceRecord {
+  id         String   @id @default(cuid())
+  cardId     String
+  card       Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  priceCents Int
+  recordedAt DateTime @default(now())
+
+  @@index([cardId, recordedAt])
 }
 
 /// Append-only history of a product's listed value, recorded whenever an admin

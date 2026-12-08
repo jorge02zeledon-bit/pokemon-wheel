@@ -285,6 +285,7 @@ signatures in `parseWebhook`, add a `case` to the factory, set the env var.
 | `GET /api/me/activity` | user | Spend tracker |
 | `POST /api/webhooks/identity`, `POST /api/webhooks/payment` | vendor | Provider callbacks |
 | `GET`/`POST /api/jobs/vault-expiry` | bearer `JOBS_SECRET` | Vault expiry job |
+| `GET`/`POST /api/jobs/sync-cards?limit=N` | bearer `JOBS_SECRET` | Refresh the stalest N sets' cards and prices |
 | `POST /api/admin/uploads`, `GET /api/admin/spins.csv` | admin | Photo upload, CSV export |
 | `GET /api/health` | public | Liveness + database check |
 

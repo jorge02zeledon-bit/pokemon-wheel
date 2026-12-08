@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { listMarketSets, summarize } from "@/server/market/queries";
+import { cardCounts, cardCountsPerSet, topCards, topCardsPerSet } from "@/server/market/cards";
+import { SetTile } from "@/components/market/SetTile";
 import { formatCents } from "@/lib/money";
 import { formatPercent } from "@/lib/market";
 import { TickerTape } from "@/components/market/TickerTape";
-import { SetCard } from "@/components/market/SetCard";
 import { MarketFilters } from "@/components/market/MarketFilters";
 import { ChangeBadge } from "@/components/market/ChangeBadge";
 
@@ -14,9 +15,10 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
   const sp = await searchParams;
   const lang = sp.lang === "EN" || sp.lang === "JA" ? sp.lang : null;
   const q = typeof sp.q === "string" ? sp.q.toLowerCase() : "";
-  const all = await listMarketSets();
+  const [all, chase, counts] = await Promise.all([listMarketSets(), topCards(10), cardCounts()]);
   const m = summarize(all);
   const sets = all.filter((s) => (!lang || s.language === lang) && (!q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || s.products.some((p) => p.ticker.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))));
+  const [perSet, perSetCounts] = await Promise.all([topCardsPerSet(sets.map((s) => s.id), 3), cardCountsPerSet(sets.map((s) => s.id))]);
   const idxTone = m.index30.percent === null ? "text-muted" : m.index30.percent >= 0 ? "text-success" : "text-danger";
 
   return (
@@ -25,11 +27,11 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-accent">HonshuWheel Market</p>
-            <h1 className="text-3xl font-black">Sealed product prices, set by set</h1>
-            <p className="mt-1 max-w-2xl text-muted">Every expansion, every sealed product, ranked from most to least expensive, with a report on each set. Prices are our listed values, updated by staff; changes show how they have moved.</p>
+            <h1 className="text-3xl font-black">Every set, every card, every sealed product</h1>
+            <p className="mt-1 max-w-2xl text-muted">Each expansion since 2020, English and Japanese, with its cards and sealed listings ranked from most to least expensive at TCGplayer market prices, plus a report on each set and the HonshuWheel listed values you can win on the wheels.</p>
           </div>
           <p className="font-mono text-xs text-muted">
-            Market open 24/7 · {m.all.length} listings · last update {m.lastUpdated ? m.lastUpdated.toLocaleDateString("en-US") : "—"}
+            Market open 24/7 · {counts.cards.toLocaleString()} cards · {counts.sealed.toLocaleString()} sealed listings · {all.length} sets
           </p>
         </div>
         <TickerTape items={m.all} />
@@ -74,15 +76,35 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
         </ol>
       </section>
 
+      {chase.length > 0 && (
+        <section className="card p-5" aria-label="Top chase cards">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">Top chase cards across all sets</h2>
+            <p className="text-xs text-muted">TCGplayer market price, highest printing</p>
+          </div>
+          <ol className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {chase.map((c, i) => (
+              <li key={c.id} className="rounded-xl border border-border bg-bg/40 p-3">
+                <p className="font-mono text-xs text-muted">#{i + 1} · <span className="font-bold" style={{ color: c.set.accentColor }}>{c.symbol}</span></p>
+                <Link href={`/market/${c.set.slug}/cards/${c.id}`} className="block truncate text-sm font-medium hover:text-accent" title={c.name}>{c.name}</Link>
+                <p className="truncate text-[11px] text-muted">{c.set.name} · {c.number}{c.rarity && ` · ${c.rarity}`}</p>
+                <p className="font-mono text-lg font-bold">{formatCents(c.priceCents ?? 0)}</p>
+                <ChangeBadge change={c.change30d} label="30d" />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <Suspense fallback={null}><MarketFilters total={sets.length} /></Suspense>
 
-      <div className="space-y-6">
-        {sets.length === 0 && <p className="card p-6 text-center text-muted">No sets match.</p>}
-        {sets.map((s) => <SetCard key={s.id} set={s} limit={5} />)}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {sets.length === 0 && <p className="card p-6 text-center text-muted sm:col-span-full">No sets match.</p>}
+        {sets.map((s) => <SetTile key={s.id} set={s} topCards={perSet.get(s.id) ?? []} cardCount={perSetCounts.get(s.id) ?? 0} />)}
       </div>
 
       <p className="text-xs text-muted">
-        Listed values are HonshuWheel staff estimates of typical US sealed prices and are used for buyback and prize values across the site. They are not a live exchange feed.
+        Card and sealed-listing prices are TCGplayer market prices published daily by TCGCSV; HonshuWheel listed values (used for prizes and buyback) are set by staff. Neither is a live exchange feed.
         HonshuWheel is not affiliated with, endorsed by, or sponsored by The Pokémon Company, Nintendo, Creatures, or Game Freak.
       </p>
     </div>

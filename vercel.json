@@ -1,5 +1,12 @@
 {
   "crons": [
-    { "path": "/api/jobs/vault-expiry", "schedule": "0 9 * * *" }
+    {
+      "path": "/api/jobs/vault-expiry",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/jobs/sync-cards?limit=12",
+      "schedule": "30 9 * * *"
+    }
   ]
 }

@@ -17,7 +17,7 @@ anything below changes. Secrets live only in the Vercel project settings.
 | Deployment protection | Standard: `*.vercel.app` URLs require Vercel login; the custom domain is public |
 | Database | Neon project `my-first-project` (`restless-hall-15002120`), aws-us-east-1, Postgres 18, database `neondb`, branch `production` |
 | Mode | **Demo** (`REAL_MONEY_ENABLED=false`) |
-| Cron | `/api/jobs/vault-expiry` daily 09:00 UTC (Hobby plan limit) |
+| Cron | `/api/jobs/vault-expiry` daily 09:00 UTC; `/api/jobs/sync-cards?limit=12` daily 09:30 UTC (Hobby plan: one run per day each) |
 | DNS (Cloudflare, DNS only) | `@` A `76.76.21.21`; `www` CNAME `cname.vercel-dns.com` |
 
 ## Environment variables set on Vercel (production + preview)
@@ -33,6 +33,13 @@ anything below changes. Secrets live only in the Vercel project settings.
 `RUN_SEED` was set for the first build only and has been removed. The
 database was seeded on 2026-11-10 (admin account, 28 products, 5 wheels,
 blocked states NV/WA/MT, default settings).
+
+## Card and price data
+
+Cards and sealed listings come from TCGCSV (TCGplayer market prices). After a
+deploy that adds the importer, run **Admin → Market sets & reports → Sync all
+sets now** once; the daily cron then keeps prices fresh. The market pages
+credit TCGplayer/TCGCSV as required by TCGCSV's usage guidelines.
 
 ## Still to do before real money
 

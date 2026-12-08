@@ -18,10 +18,12 @@ export const setDraftSchema = z.object({
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour"),
   isPublished: z.boolean(),
   sortOrder: z.number().int().min(0).max(9999),
+  /** TCGplayer group id for the card importer (optional). */
+  tcgGroupId: z.number().int().positive().nullable().optional(),
 });
 
 export async function listSetsForAdmin() {
-  return prisma.cardSet.findMany({ orderBy: [{ releaseDate: "desc" }, { sortOrder: "asc" }], include: { _count: { select: { products: true } } } });
+  return prisma.cardSet.findMany({ orderBy: [{ releaseDate: "desc" }, { sortOrder: "asc" }], include: { _count: { select: { products: true, cards: true } } } });
 }
 
 export async function getSetForAdmin(id: string) {
@@ -34,6 +36,7 @@ export async function saveSet(adminId: string, raw: unknown) {
     slug: d.slug, code: d.code, name: d.name, series: d.series || null, language: d.language,
     releaseDate: d.releaseDate ? new Date(`${d.releaseDate}T00:00:00Z`) : null, summary: d.summary || null,
     articleTitle: d.articleTitle || null, article: d.article || null, accentColor: d.accentColor, isPublished: d.isPublished, sortOrder: d.sortOrder,
+    ...(d.tcgGroupId !== undefined ? { tcgGroupId: d.tcgGroupId } : {}),
   };
   return prisma.$transaction(async (tx) => {
     const before = d.id ? await tx.cardSet.findUnique({ where: { id: d.id } }) : null;
@@ -43,7 +46,7 @@ export async function saveSet(adminId: string, raw: unknown) {
       await logAdminAction(tx, { adminId, action: d.id ? "set.update" : "set.create", entityType: "CardSet", entityId: after.id, before, after });
       return after;
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ValidationError("That slug or code is already in use");
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ValidationError("That slug, code or TCGplayer group id is already in use");
       throw e;
     }
   });

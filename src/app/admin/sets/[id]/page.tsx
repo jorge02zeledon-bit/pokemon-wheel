@@ -17,7 +17,7 @@ export default async function EditSetPage({ params }: PageProps<"/admin/sets/[id
         <Link href={`/market/${s.slug}`} className="btn-secondary px-3 py-1.5 text-xs">View on market →</Link>
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <SetForm initial={{ id: s.id, slug: s.slug, code: s.code, name: s.name, series: s.series ?? "", language: s.language, releaseDate: s.releaseDate ? s.releaseDate.toISOString().slice(0, 10) : "", summary: s.summary ?? "", articleTitle: s.articleTitle ?? "", article: s.article ?? "", accentColor: s.accentColor, isPublished: s.isPublished, sortOrder: s.sortOrder }} />
+        <SetForm initial={{ id: s.id, slug: s.slug, code: s.code, name: s.name, series: s.series ?? "", language: s.language, releaseDate: s.releaseDate ? s.releaseDate.toISOString().slice(0, 10) : "", summary: s.summary ?? "", articleTitle: s.articleTitle ?? "", article: s.article ?? "", accentColor: s.accentColor, isPublished: s.isPublished, sortOrder: s.sortOrder, tcgGroupId: s.tcgGroupId ? String(s.tcgGroupId) : "" }} />
         <div className="card h-fit p-5 text-sm">
           <h3 className="text-lg font-bold">Products in this set</h3>
           {s.products.length === 0 ? <p className="mt-2 text-muted">None yet. Open a product and choose this set.</p> : (

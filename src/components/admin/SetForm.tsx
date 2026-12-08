@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { saveSetAction } from "@/app/admin/actions";
 import { Alert } from "@/components/ui/Alert";
 
-export interface SetFormValues { id?: string; slug: string; code: string; name: string; series: string; language: "EN" | "JA"; releaseDate: string; summary: string; articleTitle: string; article: string; accentColor: string; isPublished: boolean; sortOrder: number }
+export interface SetFormValues { id?: string; slug: string; code: string; name: string; series: string; language: "EN" | "JA"; releaseDate: string; summary: string; articleTitle: string; article: string; accentColor: string; isPublished: boolean; sortOrder: number; tcgGroupId: string }
 
 export function SetForm({ initial }: { initial: SetFormValues }) {
   const router = useRouter();
@@ -15,7 +15,7 @@ export function SetForm({ initial }: { initial: SetFormValues }) {
   const set = <K extends keyof SetFormValues>(k: K, val: SetFormValues[K]) => setV((p) => ({ ...p, [k]: val }));
   const save = () =>
     start(async () => {
-      const r = await saveSetAction(v);
+      const r = await saveSetAction({ ...v, tcgGroupId: v.tcgGroupId.trim() ? Number(v.tcgGroupId) : null });
       setMsg(r.ok ? { kind: "success", text: "Saved." } : { kind: "danger", text: r.error });
       if (r.ok && !v.id) router.replace(`/admin/sets/${r.data!.id}`);
       router.refresh();
@@ -34,6 +34,7 @@ export function SetForm({ initial }: { initial: SetFormValues }) {
       <label className="block text-sm sm:col-span-2"><span className="label">Report headline</span><input className="input" value={v.articleTitle} onChange={(e) => set("articleTitle", e.target.value)} /></label>
       <label className="block text-sm sm:col-span-2"><span className="label">Report body ({words} words; blank line between paragraphs)</span><textarea className="input h-72 font-sans" value={v.article} onChange={(e) => set("article", e.target.value)} /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.isPublished} onChange={(e) => set("isPublished", e.target.checked)} /> Published on the market</label>
+      <label className="block text-sm"><span className="label">TCGplayer group id (for card import)</span><input className="input font-mono" inputMode="numeric" value={v.tcgGroupId} onChange={(e) => set("tcgGroupId", e.target.value)} placeholder="e.g. 23237" /></label>
       <label className="block text-sm"><span className="label">Sort order (tie-breaker)</span><input className="input font-mono" type="number" value={v.sortOrder} onChange={(e) => set("sortOrder", Number(e.target.value))} /></label>
       <div className="sm:col-span-2 space-y-2">
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}

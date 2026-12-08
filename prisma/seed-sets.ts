@@ -23,6 +23,10 @@ export interface MarketProductSeed {
 export interface SetSeed {
   slug: string;
   code: string;
+  /** Pokémon TCG API set id, kept as a cross-reference. */
+  apiSetId?: string;
+  /** TCGplayer group id (via TCGCSV) for the card and price importer. */
+  tcgGroupId?: number;
   name: string;
   series: string;
   language: SetLanguage;
@@ -46,7 +50,7 @@ const jbox = (slug: string, name: string, v: number): MarketProductSeed => ({ sl
 export const sets: SetSeed[] = [
   // --------------------------------------------------------------- SWSH ---
   {
-    slug: "evolving-skies", code: "EVS", name: "Evolving Skies", series: "Sword & Shield", language: "EN", releaseDate: "2021-08-27",
+    slug: "evolving-skies", tcgGroupId: 2848, apiSetId: "swsh7", code: "EVS", name: "Evolving Skies", series: "Sword & Shield", language: "EN", releaseDate: "2021-08-27",
     summary: "The blue chip of modern sealed. Eeveelutions, alternate arts and a booster box that outran almost everything printed since.",
     accentColor: "#38bdf8",
     articleTitle: "Evolving Skies: how one Eevee set became the market's reserve currency",
@@ -60,7 +64,7 @@ What would change the picture: an official reprint. The Pokémon Company has rep
     products: [bb("evolving-skies-booster-box", "Evolving Skies Booster Box", 220000), etb("evolving-skies-etb", "Evolving Skies Elite Trainer Box", 50000), pack("evolving-skies-booster-pack", "Evolving Skies Booster Pack", 4500)],
   },
   {
-    slug: "brilliant-stars", code: "BRS", name: "Brilliant Stars", series: "Sword & Shield", language: "EN", releaseDate: "2022-02-25",
+    slug: "brilliant-stars", tcgGroupId: 2948, apiSetId: "swsh9", code: "BRS", name: "Brilliant Stars", series: "Sword & Shield", language: "EN", releaseDate: "2022-02-25",
     summary: "The VSTAR debut with a Charizard V alternate art that keeps the whole set in demand.",
     accentColor: "#f59e0b",
     articleTitle: "Brilliant Stars: Charizard, Arceus and the quiet climb of a VSTAR set",
@@ -72,7 +76,7 @@ On our wheels the Brilliant Stars pack is the rare tier of the Pack Wheel and th
     products: [bb("brilliant-stars-booster-box", "Brilliant Stars Booster Box", 55000), etb("brilliant-stars-etb", "Brilliant Stars Elite Trainer Box", 18000), pack("brilliant-stars-booster-pack", "Brilliant Stars Booster Pack", 1600)],
   },
   {
-    slug: "chilling-reign", code: "CRE", name: "Chilling Reign", series: "Sword & Shield", language: "EN", releaseDate: "2021-06-18",
+    slug: "chilling-reign", tcgGroupId: 2807, apiSetId: "swsh6", code: "CRE", name: "Chilling Reign", series: "Sword & Shield", language: "EN", releaseDate: "2021-06-18",
     summary: "Calyrex, Galarian birds and some of the best alternate arts of 2021.",
     accentColor: "#a78bfa",
     articleTitle: "Chilling Reign: the set collectors came back for",
@@ -82,7 +86,7 @@ Sealed supply dried up faster than expected because so much of it was opened dur
     products: [bb("chilling-reign-booster-box", "Chilling Reign Booster Box", 45000), etb("chilling-reign-etb", "Chilling Reign Elite Trainer Box", 15000), pack("chilling-reign-booster-pack", "Chilling Reign Booster Pack", 1400)],
   },
   {
-    slug: "fusion-strike", code: "FST", name: "Fusion Strike", series: "Sword & Shield", language: "EN", releaseDate: "2021-11-12",
+    slug: "fusion-strike", tcgGroupId: 2906, apiSetId: "swsh8", code: "FST", name: "Fusion Strike", series: "Sword & Shield", language: "EN", releaseDate: "2021-11-12",
     summary: "The biggest Sword & Shield set by card count, carried by the Gengar VMAX alternate art.",
     accentColor: "#c084fc",
     articleTitle: "Fusion Strike: big set, one giant chase",
@@ -92,7 +96,7 @@ Because supply was generous, Fusion Strike booster boxes stayed affordable longe
     products: [bb("fusion-strike-booster-box", "Fusion Strike Booster Box", 30000), etb("fusion-strike-etb", "Fusion Strike Elite Trainer Box", 11000), pack("fusion-strike-booster-pack", "Fusion Strike Booster Pack", 800)],
   },
   {
-    slug: "lost-origin", code: "LOR", name: "Lost Origin", series: "Sword & Shield", language: "EN", releaseDate: "2022-09-09",
+    slug: "lost-origin", tcgGroupId: 3118, apiSetId: "swsh11", code: "LOR", name: "Lost Origin", series: "Sword & Shield", language: "EN", releaseDate: "2022-09-09",
     summary: "Giratina, the Lost Zone mechanic and an Aerodactyl alternate art that surprised everyone.",
     accentColor: "#64748b",
     articleTitle: "Lost Origin: the Giratina set grows into its reputation",
@@ -102,7 +106,7 @@ Sealed prices spent a year flat before climbing as Sword & Shield product left s
     products: [bb("lost-origin-booster-box", "Lost Origin Booster Box", 40000), etb("lost-origin-etb", "Lost Origin Elite Trainer Box", 13000), pack("lost-origin-booster-pack", "Lost Origin Booster Pack", 1100)],
   },
   {
-    slug: "silver-tempest", code: "SIT", name: "Silver Tempest", series: "Sword & Shield", language: "EN", releaseDate: "2022-11-11",
+    slug: "silver-tempest", tcgGroupId: 3170, apiSetId: "swsh12", code: "SIT", name: "Silver Tempest", series: "Sword & Shield", language: "EN", releaseDate: "2022-11-11",
     summary: "The Lugia set that closed out the Sword & Shield main line.",
     accentColor: "#e2e8f0",
     articleTitle: "Silver Tempest: Lugia's farewell to Sword & Shield",
@@ -112,7 +116,7 @@ Today it is one of the more accessible Sword & Shield booster boxes, which makes
     products: [bb("silver-tempest-booster-box", "Silver Tempest Booster Box", 35000), etb("silver-tempest-etb", "Silver Tempest Elite Trainer Box", 11000), pack("silver-tempest-booster-pack", "Silver Tempest Booster Pack", 900)],
   },
   {
-    slug: "crown-zenith", code: "CRZ", name: "Crown Zenith", series: "Sword & Shield", language: "EN", releaseDate: "2023-01-20",
+    slug: "crown-zenith", tcgGroupId: 17688, apiSetId: "swsh12pt5", code: "CRZ", name: "Crown Zenith", series: "Sword & Shield", language: "EN", releaseDate: "2023-01-20",
     summary: "A special set with no booster boxes, a Galarian Gallery of 70 art cards, and the best pull rates of its era.",
     accentColor: "#fbbf24",
     articleTitle: "Crown Zenith: the special set that made pulling fun again",
@@ -122,7 +126,7 @@ That structure matters for sealed. Because there is no box to buy, the Elite Tra
     products: [pcetb("crown-zenith-pokemon-center-etb", "Crown Zenith Pokémon Center Elite Trainer Box", 28000), etb("crown-zenith-etb", "Crown Zenith Elite Trainer Box", 20000), pack("crown-zenith-booster-pack", "Crown Zenith Booster Pack", 1400)],
   },
   {
-    slug: "celebrations", code: "CEL", name: "Celebrations", series: "Sword & Shield", language: "EN", releaseDate: "2021-10-08",
+    slug: "celebrations", tcgGroupId: 2867, apiSetId: "cel25", code: "CEL", name: "Celebrations", series: "Sword & Shield", language: "EN", releaseDate: "2021-10-08",
     summary: "The 25th anniversary set, reprinting Base Set Charizard and other classics.",
     accentColor: "#f472b6",
     articleTitle: "Celebrations: a birthday party that never really ended",
@@ -133,7 +137,7 @@ Time has been kinder to it than the initial glut suggested. The Ultra-Premium Co
   },
   // ----------------------------------------------------------------- SV ---
   {
-    slug: "scarlet-violet-base", code: "SVI", name: "Scarlet & Violet", series: "Scarlet & Violet", language: "EN", releaseDate: "2023-03-31",
+    slug: "scarlet-violet-base", tcgGroupId: 22873, apiSetId: "sv1", code: "SVI", name: "Scarlet & Violet", series: "Scarlet & Violet", language: "EN", releaseDate: "2023-03-31",
     summary: "The first Paldea set, silver borders and the new ex era.",
     accentColor: "#ef4444",
     articleTitle: "Scarlet & Violet: the set that changed the border",
@@ -143,7 +147,7 @@ As the first set of a new block it was printed in huge numbers, and sealed price
     products: [bb("scarlet-violet-base-booster-box", "Scarlet & Violet Booster Box", 15000), etb("scarlet-violet-base-etb", "Scarlet & Violet Elite Trainer Box", 6000), pack("scarlet-violet-base-booster-pack", "Scarlet & Violet Booster Pack", 500)],
   },
   {
-    slug: "obsidian-flames", code: "OBF", name: "Obsidian Flames", series: "Scarlet & Violet", language: "EN", releaseDate: "2023-08-11",
+    slug: "obsidian-flames", tcgGroupId: 23228, apiSetId: "sv3", code: "OBF", name: "Obsidian Flames", series: "Scarlet & Violet", language: "EN", releaseDate: "2023-08-11",
     summary: "Tera Charizard ex arrives, and the whole set follows it.",
     accentColor: "#f97316",
     articleTitle: "Obsidian Flames: a Charizard set with a long tail",
@@ -153,7 +157,7 @@ Sealed supply was healthy, so prices stayed near retail through 2024. The set ha
     products: [bb("obsidian-flames-booster-box", "Obsidian Flames Booster Box", 17000), etb("obsidian-flames-etb", "Obsidian Flames Elite Trainer Box", 7000), pack("obsidian-flames-booster-pack", "Obsidian Flames Booster Pack", 600)],
   },
   {
-    slug: "scarlet-violet-151", code: "MEW", name: "Scarlet & Violet 151", series: "Scarlet & Violet", language: "EN", releaseDate: "2023-09-22",
+    slug: "scarlet-violet-151", tcgGroupId: 23237, apiSetId: "sv3pt5", code: "MEW", name: "Scarlet & Violet 151", series: "Scarlet & Violet", language: "EN", releaseDate: "2023-09-22",
     summary: "All 151 original Pokémon in one special set. The nostalgia trade, bottled.",
     accentColor: "#fbbf24",
     articleTitle: "151: nostalgia as an asset class",
@@ -165,7 +169,7 @@ On our wheels the 151 ETB is the chase prize of the Tin & Collection Wheel and a
     products: [prem("sv-151-ultra-premium-collection", "Scarlet & Violet 151 Ultra-Premium Collection", 25000), pcetb("sv-151-pokemon-center-etb", "Scarlet & Violet 151 Pokémon Center Elite Trainer Box", 20000), etb("sv-151-etb", "Scarlet & Violet 151 Elite Trainer Box", 14000), bundle("sv-151-booster-bundle", "Scarlet & Violet 151 Booster Bundle", 7000), pack("sv-151-booster-pack", "Scarlet & Violet 151 Booster Pack", 1100)],
   },
   {
-    slug: "paldean-fates", code: "PAF", name: "Paldean Fates", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-01-26",
+    slug: "paldean-fates", tcgGroupId: 23353, apiSetId: "sv4pt5", code: "PAF", name: "Paldean Fates", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-01-26",
     summary: "Shiny Pokémon return in a special set with no booster boxes.",
     accentColor: "#22d3ee",
     articleTitle: "Paldean Fates: the shiny set collectors hoarded",
@@ -175,7 +179,7 @@ Like other special sets, its sealed products sit above retail and have held ther
     products: [etb("paldean-fates-etb", "Paldean Fates Elite Trainer Box", 11000), bundle("paldean-fates-booster-bundle", "Paldean Fates Booster Bundle", 6000), pack("paldean-fates-booster-pack", "Paldean Fates Booster Pack", 1200)],
   },
   {
-    slug: "temporal-forces", code: "TEF", name: "Temporal Forces", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-03-22",
+    slug: "temporal-forces", tcgGroupId: 23381, apiSetId: "sv5", code: "TEF", name: "Temporal Forces", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-03-22",
     summary: "Ancient and Future Pokémon, ACE SPEC cards and a solid mid-era box.",
     accentColor: "#60a5fa",
     articleTitle: "Temporal Forces: the quiet workhorse of 2024",
@@ -183,7 +187,7 @@ Like other special sets, its sealed products sit above retail and have held ther
     products: [bb("temporal-forces-booster-box", "Temporal Forces Booster Box", 14000), etb("temporal-forces-etb", "Temporal Forces Elite Trainer Box", 6000), pack("temporal-forces-booster-pack", "Temporal Forces Booster Pack", 500)],
   },
   {
-    slug: "twilight-masquerade", code: "TWM", name: "Twilight Masquerade", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-05-24",
+    slug: "twilight-masquerade", tcgGroupId: 23473, apiSetId: "sv6", code: "TWM", name: "Twilight Masquerade", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-05-24",
     summary: "Ogerpon's masks and a Greninja ex Special Illustration Rare that carries the set.",
     accentColor: "#34d399",
     articleTitle: "Twilight Masquerade: a Greninja and four masks",
@@ -191,7 +195,7 @@ Like other special sets, its sealed products sit above retail and have held ther
     products: [bb("twilight-masquerade-booster-box", "Twilight Masquerade Booster Box", 15000), etb("twilight-masquerade-etb", "Twilight Masquerade Elite Trainer Box", 6500), pack("twilight-masquerade-booster-pack", "Twilight Masquerade Booster Pack", 500)],
   },
   {
-    slug: "surging-sparks", code: "SSP", name: "Surging Sparks", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-11-08",
+    slug: "surging-sparks", tcgGroupId: 23651, apiSetId: "sv8", code: "SSP", name: "Surging Sparks", series: "Scarlet & Violet", language: "EN", releaseDate: "2024-11-08",
     summary: "The Pikachu ex set, and the moment Scarlet & Violet sealed started to run hot.",
     accentColor: "#facc15",
     articleTitle: "Surging Sparks: when the current era caught fire",
@@ -201,7 +205,7 @@ Booster boxes have traded well above retail since, and the set is a good example
     products: [bb("surging-sparks-booster-box", "Surging Sparks Booster Box", 19000), etb("surging-sparks-etb", "Surging Sparks Elite Trainer Box", 7500), pack("surging-sparks-booster-pack", "Surging Sparks Booster Pack", 600)],
   },
   {
-    slug: "prismatic-evolutions", code: "PRE", name: "Prismatic Evolutions", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-01-17",
+    slug: "prismatic-evolutions", tcgGroupId: 23821, apiSetId: "sv8pt5", code: "PRE", name: "Prismatic Evolutions", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-01-17",
     summary: "The Eevee special set. Nine Eeveelution Special Illustration Rares and the most chased product of 2025.",
     accentColor: "#e879f9",
     articleTitle: "Prismatic Evolutions: the Eevee set that broke restocks",
@@ -213,7 +217,7 @@ The risk to watch is simple: The Pokémon Company has said it will keep printing
     products: [prem("prismatic-evolutions-super-premium-collection", "Prismatic Evolutions Super Premium Collection", 55000, "SPC"), pcetb("prismatic-evolutions-pokemon-center-etb", "Prismatic Evolutions Pokémon Center Elite Trainer Box", 20000), etb("prismatic-evolutions-etb", "Prismatic Evolutions Elite Trainer Box", 15000), bundle("prismatic-evolutions-booster-bundle", "Prismatic Evolutions Booster Bundle", 9000), pack("prismatic-evolutions-booster-pack", "Prismatic Evolutions Booster Pack", 1100)],
   },
   {
-    slug: "journey-together", code: "JTG", name: "Journey Together", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-03-28",
+    slug: "journey-together", tcgGroupId: 24073, apiSetId: "sv9", code: "JTG", name: "Journey Together", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-03-28",
     summary: "Owner's Pokémon return: N's Zoroark, Lillie's Clefairy and friends.",
     accentColor: "#a3e635",
     articleTitle: "Journey Together: trainers get their Pokémon back",
@@ -221,7 +225,7 @@ The risk to watch is simple: The Pokémon Company has said it will keep printing
     products: [bb("journey-together-booster-box", "Journey Together Booster Box", 17000), etb("journey-together-etb", "Journey Together Elite Trainer Box", 7000), pack("journey-together-booster-pack", "Journey Together Booster Pack", 600)],
   },
   {
-    slug: "destined-rivals", code: "DRI", name: "Destined Rivals", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-05-30",
+    slug: "destined-rivals", tcgGroupId: 24269, apiSetId: "sv10", code: "DRI", name: "Destined Rivals", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-05-30",
     summary: "Team Rocket is back, with Mewtwo ex leading one of the strongest art sets of the era.",
     accentColor: "#f87171",
     articleTitle: "Destined Rivals: Team Rocket's return pays off",
@@ -229,15 +233,23 @@ The risk to watch is simple: The Pokémon Company has said it will keep printing
     products: [bb("destined-rivals-booster-box", "Destined Rivals Booster Box", 20000), etb("destined-rivals-etb", "Destined Rivals Elite Trainer Box", 8000), pack("destined-rivals-booster-pack", "Destined Rivals Booster Pack", 700)],
   },
   {
-    slug: "black-bolt-white-flare", code: "BWF", name: "Black Bolt & White Flare", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-07-18",
-    summary: "Two Unova-themed special sets released side by side, with no booster boxes.",
-    accentColor: "#fb7185",
-    articleTitle: "Black Bolt and White Flare: a two-set Unova reunion",
-    article: `Released together, Black Bolt and White Flare revisit the Unova region as a pair of special sets with Zekrom and Reshiram at the top of their respective chases and a full illustration-rare treatment of the Unova Pokédex. With no booster boxes, Elite Trainer Boxes and Booster Bundles are the units that matter, and both have traded above retail since launch.`,
-    products: [{ ...etb("black-bolt-etb", "Black Bolt Elite Trainer Box", 9000), symbol: "BLK-ETB" }, { ...etb("white-flare-etb", "White Flare Elite Trainer Box", 9000), symbol: "WHT-ETB" }, { ...bundle("black-bolt-booster-bundle", "Black Bolt Booster Bundle", 4500), symbol: "BLK-BND" }, { ...bundle("white-flare-booster-bundle", "White Flare Booster Bundle", 4500), symbol: "WHT-BND" }],
+    slug: "black-bolt", tcgGroupId: 24325, apiSetId: "zsv10pt5", code: "BLK", name: "Black Bolt", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-07-18",
+    summary: "One half of the Unova pair: Zekrom leads a special set with no booster boxes.",
+    accentColor: "#60a5fa",
+    articleTitle: "Black Bolt: Zekrom's half of the Unova reunion",
+    article: `Black Bolt released alongside White Flare as a pair of special sets revisiting the Unova region, with Zekrom at the top of its chase list and a full illustration-rare treatment of Unova Pokémon. With no booster boxes, the Elite Trainer Box and Booster Bundle are the units that matter, and both have traded above retail since launch. Collectors tend to buy the two sets together, so their prices move in step.`,
+    products: [etb("black-bolt-etb", "Black Bolt Elite Trainer Box", 9000), bundle("black-bolt-booster-bundle", "Black Bolt Booster Bundle", 4500)],
   },
   {
-    slug: "mega-evolution", code: "MEG", name: "Mega Evolution", series: "Mega Evolution", language: "EN", releaseDate: "2025-09-26",
+    slug: "white-flare", tcgGroupId: 24326, apiSetId: "rsv10pt5", code: "WHT", name: "White Flare", series: "Scarlet & Violet", language: "EN", releaseDate: "2025-07-18",
+    summary: "The other half of the Unova pair: Reshiram's set, also without booster boxes.",
+    accentColor: "#fb7185",
+    articleTitle: "White Flare: Reshiram's half of the Unova reunion",
+    article: `White Flare is the mirror of Black Bolt: a special set with Reshiram as its headline chase, the same illustration-rare treatment of the Unova Pokédex and the same product line-up of Elite Trainer Boxes and Booster Bundles. Victini and the Unova starters give it a slightly different set of fan favourites, but in sealed terms the two sets are twins and have priced accordingly.`,
+    products: [etb("white-flare-etb", "White Flare Elite Trainer Box", 9000), bundle("white-flare-booster-bundle", "White Flare Booster Bundle", 4500)],
+  },
+  {
+    slug: "mega-evolution", tcgGroupId: 24380, apiSetId: "me1", code: "MEG", name: "Mega Evolution", series: "Mega Evolution", language: "EN", releaseDate: "2025-09-26",
     summary: "A new block begins. Mega Pokémon ex return after a decade away.",
     accentColor: "#fb923c",
     articleTitle: "Mega Evolution: the new block, priced like a current set",
@@ -245,7 +257,7 @@ The risk to watch is simple: The Pokémon Company has said it will keep printing
     products: [bb("mega-evolution-booster-box", "Mega Evolution Booster Box", 17000), etb("mega-evolution-etb", "Mega Evolution Elite Trainer Box", 6500), pack("mega-evolution-booster-pack", "Mega Evolution Booster Pack", 500)],
   },
   {
-    slug: "ascended-heroes", code: "ASH", name: "Ascended Heroes", series: "Mega Evolution", language: "EN", releaseDate: "2026-01-30",
+    slug: "ascended-heroes", tcgGroupId: 24541, code: "ASH", name: "Ascended Heroes", series: "Mega Evolution", language: "EN", releaseDate: "2026-01-30",
     summary: "The latest English expansion, still in print and still finding its price.",
     accentColor: "#2dd4bf",
     articleTitle: "Ascended Heroes: a fresh set and an open question",
@@ -254,7 +266,7 @@ The risk to watch is simple: The Pokémon Company has said it will keep printing
   },
   // ------------------------------------------------------------- JAPAN ---
   {
-    slug: "vmax-climax", code: "VMC", name: "VMAX Climax", series: "Sword & Shield (Japan)", language: "JA", releaseDate: "2021-12-03",
+    slug: "vmax-climax", tcgGroupId: 23644, code: "VMC", name: "VMAX Climax", series: "Sword & Shield (Japan)", language: "JA", releaseDate: "2021-12-03",
     summary: "The Japanese high-class set that put character rares on the map.",
     accentColor: "#fbbf24",
     articleTitle: "VMAX Climax: the high-class set with a second life",
@@ -264,7 +276,7 @@ Japanese boxes are smaller and cheaper than English ones, which makes VMAX Clima
     products: [jbox("jp-vmax-climax-box", "VMAX Climax Booster Box (Japanese)", 23100)],
   },
   {
-    slug: "vstar-universe", code: "VSU", name: "VSTAR Universe", series: "Sword & Shield (Japan)", language: "JA", releaseDate: "2022-12-02",
+    slug: "vstar-universe", tcgGroupId: 23645, code: "VSU", name: "VSTAR Universe", series: "Sword & Shield (Japan)", language: "JA", releaseDate: "2022-12-02",
     summary: "The Japanese source of Crown Zenith's art cards.",
     accentColor: "#a78bfa",
     articleTitle: "VSTAR Universe: where Crown Zenith's gallery was born",
@@ -272,7 +284,7 @@ Japanese boxes are smaller and cheaper than English ones, which makes VMAX Clima
     products: [jbox("jp-vstar-universe-box", "VSTAR Universe Booster Box (Japanese)", 14000)],
   },
   {
-    slug: "shiny-treasure-ex", code: "STX", name: "Shiny Treasure ex", series: "Scarlet & Violet (Japan)", language: "JA", releaseDate: "2023-12-01",
+    slug: "shiny-treasure-ex", tcgGroupId: 23601, code: "STX", name: "Shiny Treasure ex", series: "Scarlet & Violet (Japan)", language: "JA", releaseDate: "2023-12-01",
     summary: "Japan's shiny high-class set, the source of Paldean Fates.",
     accentColor: "#22d3ee",
     articleTitle: "Shiny Treasure ex: the shiny vault, Japanese edition",
@@ -280,7 +292,7 @@ Japanese boxes are smaller and cheaper than English ones, which makes VMAX Clima
     products: [jbox("jp-shiny-treasure-ex-box", "Shiny Treasure ex Booster Box (Japanese)", 9000)],
   },
   {
-    slug: "terastal-festival-ex", code: "TFX", name: "Terastal Festival ex", series: "Scarlet & Violet (Japan)", language: "JA", releaseDate: "2024-12-06",
+    slug: "terastal-festival-ex", tcgGroupId: 23909, code: "TFX", name: "Terastal Festival ex", series: "Scarlet & Violet (Japan)", language: "JA", releaseDate: "2024-12-06",
     summary: "The high-class set behind Prismatic Evolutions, with the Eeveelution art rares.",
     accentColor: "#e879f9",
     articleTitle: "Terastal Festival ex: the Eevee cards, before the Eevee set",
@@ -288,7 +300,7 @@ Japanese boxes are smaller and cheaper than English ones, which makes VMAX Clima
     products: [jbox("jp-terastal-festival-ex-box", "Terastal Festival ex Booster Box (Japanese)", 14000)],
   },
   {
-    slug: "mega-dream-ex", code: "MDX", name: "MEGA Dream ex", series: "Mega Evolution (Japan)", language: "JA", releaseDate: "2025-11-28",
+    slug: "mega-dream-ex", tcgGroupId: 24499, code: "MDX", name: "MEGA Dream ex", series: "Mega Evolution (Japan)", language: "JA", releaseDate: "2025-11-28",
     summary: "The Japanese high-class set for the Mega Evolution era.",
     accentColor: "#fb923c",
     articleTitle: "MEGA Dream ex: the Mega era gets its high-class set",

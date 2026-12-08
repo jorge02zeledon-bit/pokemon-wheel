@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { requireAdmin } from "@/server/guards";
+import { prisma as prismaForAudit } from "@/server/db";
 import { saveWheel } from "@/server/admin/wheels";
 import { adjustStock, saveProduct, setProductImage } from "@/server/admin/products";
 import { updateOrder } from "@/server/admin/orders";
@@ -151,5 +152,36 @@ export async function recordPriceAction(productId: string, priceCents: number, r
     await recordPrice(admin.id, productId, priceCents, new Date(recordedAt), note);
     revalidatePath(`/admin/products/${productId}`);
     revalidatePath("/market");
+  });
+}
+
+export async function syncSetCardsAction(tcgGroupId: number): Promise<ActionResult<{ cards: number; sealed: number; changed: number; setName: string }>> {
+  const admin = await requireAdmin();
+  const { syncGroup } = await import("@/server/market/sync");
+  const { logAdminAction } = await import("@/server/admin/audit");
+  return run(async () => {
+    const r = await syncGroup(tcgGroupId);
+    await logAdminAction(prismaForAudit, { adminId: admin.id, action: "cards.sync", entityType: "CardSet", entityId: r.setId, after: { cards: r.cards, sealed: r.sealed, changed: r.changed } });
+    revalidatePath("/market");
+    return { cards: r.cards, sealed: r.sealed, changed: r.changed, setName: r.setName };
+  });
+}
+
+/** Registers every importable set from TCGCSV and returns the ones still needing a sync (for the admin loop). */
+export async function registerSetsAction(): Promise<ActionResult<{ pending: { tcgGroupId: number; name: string }[]; total: number }>> {
+  await requireAdmin();
+  const { fetchGroups, defaultImportable, upsertSetFromGroup, pruneAutoRegisteredSets, tidyAutoRegisteredNames, CATEGORIES } = await import("@/server/market/sync");
+  const { prisma } = await import("@/server/db");
+  return run(async () => {
+    const importable = [];
+    for (const cat of [CATEGORIES.EN, CATEGORIES.JA]) {
+      const groups = await fetchGroups(cat);
+      for (const g of defaultImportable(groups)) { importable.push(g); await upsertSetFromGroup(g); }
+    }
+    await pruneAutoRegisteredSets(importable);
+    await tidyAutoRegisteredNames();
+    const rows = await prisma.cardSet.findMany({ where: { tcgGroupId: { not: null } }, orderBy: [{ cardsSyncedAt: { sort: "asc", nulls: "first" } }, { releaseDate: "desc" }], select: { tcgGroupId: true, name: true } });
+    revalidatePath("/admin/sets");
+    return { pending: rows.map((r) => ({ tcgGroupId: r.tcgGroupId!, name: r.name })), total: rows.length };
   });
 }

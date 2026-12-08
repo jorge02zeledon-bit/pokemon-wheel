@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMarketSet, listMarketSets } from "@/server/market/queries";
+import { listSetCards } from "@/server/market/cards";
+import { CardBoard } from "@/components/market/CardBoard";
 import { formatCents } from "@/lib/money";
 import { ProductRow } from "@/components/market/ProductRow";
 import { ChangeBadge } from "@/components/market/ChangeBadge";
@@ -17,7 +19,8 @@ export default async function MarketSetPage({ params }: PageProps<"/market/[slug
   const { slug } = await params;
   const set = await getMarketSet(slug);
   if (!set) notFound();
-  const all = await listMarketSets();
+  const [all, { cards, sealed }] = await Promise.all([listMarketSets(), listSetCards(set.id)]);
+  const chase = cards[0];
   const idx = all.findIndex((s) => s.slug === slug);
   const prev = all[idx + 1];
   const next = all[idx - 1];
@@ -58,9 +61,20 @@ export default async function MarketSetPage({ params }: PageProps<"/market/[slug
           <p className="border-l-2 border-border pl-3 text-xs text-muted">Original commentary by HonshuWheel. Not investment advice. Card and product names are used only to identify merchandise; no official artwork is reproduced.</p>
         </div>
         <aside className="space-y-4">
+          {chase && (
+            <div className="card p-4 text-sm" style={{ borderLeft: `3px solid ${set.accentColor}` }}>
+              <p className="text-[10px] uppercase tracking-wide text-muted">Chase card</p>
+              <p className="font-mono text-xs font-bold text-accent">{chase.symbol}</p>
+              <Link href={`/market/${set.slug}/cards/${chase.id}`} className="font-medium hover:text-accent">{chase.name}</Link>
+              <p className="text-xs text-muted">{chase.number}{chase.rarity && ` · ${chase.rarity}`}</p>
+              <p className="font-mono text-2xl font-black">{chase.priceCents !== null ? formatCents(chase.priceCents) : "—"}</p>
+              <ChangeBadge change={chase.change30d} label="30d" />
+            </div>
+          )}
           <div className="card p-4 text-sm">
             <h2 className="font-bold">Set at a glance</h2>
             <dl className="mt-2 space-y-1 font-mono text-xs">
+              <div className="flex justify-between"><dt className="text-muted">Cards priced</dt><dd>{cards.filter((c) => c.priceCents !== null).length} / {cards.length}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">Products listed</dt><dd>{set.products.length}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">Top price</dt><dd>{formatCents(set.topCents, { compact: true })}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">Floor price</dt><dd>{formatCents(set.floorCents, { compact: true })}</dd></div>
@@ -78,11 +92,16 @@ export default async function MarketSetPage({ params }: PageProps<"/market/[slug
         </aside>
       </div>
 
+      <CardBoard setSlug={set.slug} items={cards} title={`${set.name} chase board`} kind="CARD" />
+      <CardBoard setSlug={set.slug} items={sealed} title={`${set.name} sealed on TCGplayer`} kind="SEALED" initial={10} />
+
+      {set.products.length > 0 && (
       <section className="card p-5" aria-labelledby="quotes">
-        <h2 id="quotes" className="text-lg font-bold">{set.name} quote board</h2>
-        <p className="text-xs text-muted">Most to least expensive. Changes are against our recorded listed values.</p>
+        <h2 id="quotes" className="text-lg font-bold">{set.name} HonshuWheel listings</h2>
+        <p className="text-xs text-muted">Products we list and award on the wheels, most to least expensive, at our listed values.</p>
         <ol className="mt-2 divide-y divide-border">{set.products.map((p, i) => <ProductRow key={p.id} p={p} rank={i + 1} />)}</ol>
       </section>
+      )}
 
       <nav className="flex justify-between text-sm" aria-label="Other sets">
         <span>{prev && <Link href={`/market/${prev.slug}`} className="text-accent hover:underline">← {prev.name}</Link>}</span>

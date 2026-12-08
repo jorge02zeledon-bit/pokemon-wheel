@@ -61,7 +61,7 @@ describe("seed data", () => {
     expect(await testPrisma.wheel.count()).toBe(5);
     expect(await testPrisma.tier.count()).toBe(20);
     expect(await testPrisma.product.count()).toBe(83);
-    expect(await testPrisma.cardSet.count()).toBe(27);
+    expect(await testPrisma.cardSet.count()).toBe(28);
     expect(await testPrisma.priceRecord.count()).toBe(83); // one initial record per product, none duplicated on re-seed
   });
 });

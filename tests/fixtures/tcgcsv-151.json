@@ -1,0 +1,179 @@
+{
+ "groups": {
+  "results": [
+   {
+    "groupId": 23237,
+    "name": "SV: Scarlet & Violet 151",
+    "abbreviation": "MEW",
+    "isSupplemental": false,
+    "publishedOn": "2023-09-22T00:00:00",
+    "categoryId": 3
+   }
+  ]
+ },
+ "products": {
+  "results": [
+   {
+    "productId": 502558,
+    "name": "Charizard ex - 006/165",
+    "cleanName": "Charizard ex 006 165",
+    "groupId": 23237,
+    "url": "https://www.tcgplayer.com/product/502558/pokemon-sv-scarlet-and-violet-151-charizard-ex-006-165",
+    "extendedData": [
+     {
+      "name": "Number",
+      "displayName": "Card Number",
+      "value": "006/165"
+     },
+     {
+      "name": "Rarity",
+      "displayName": "Rarity",
+      "value": "Double Rare"
+     },
+     {
+      "name": "Card Type",
+      "displayName": "Card Type",
+      "value": "Fire"
+     },
+     {
+      "name": "Stage",
+      "displayName": "Stage",
+      "value": "Stage 2"
+     }
+    ]
+   },
+   {
+    "productId": 503313,
+    "name": "151 Elite Trainer Box",
+    "cleanName": "151 Elite Trainer Box",
+    "groupId": 23237,
+    "url": "https://www.tcgplayer.com/product/503313/pokemon-sv-scarlet-and-violet-151-151-elite-trainer-box",
+    "extendedData": []
+   },
+   {
+    "productId": 504467,
+    "name": "151 Booster Pack",
+    "cleanName": "151 Booster Pack",
+    "groupId": 23237,
+    "url": "https://www.tcgplayer.com/product/504467/pokemon-sv-scarlet-and-violet-151-151-booster-pack",
+    "extendedData": []
+   },
+   {
+    "productId": 517033,
+    "name": "Pikachu - 025/165",
+    "cleanName": "Pikachu 025 165",
+    "groupId": 23237,
+    "url": "https://www.tcgplayer.com/product/517033/pokemon-sv-scarlet-and-violet-151-pikachu-025-165",
+    "extendedData": [
+     {
+      "name": "Number",
+      "displayName": "Card Number",
+      "value": "025/165"
+     },
+     {
+      "name": "Rarity",
+      "displayName": "Rarity",
+      "value": "Common"
+     },
+     {
+      "name": "Card Type",
+      "displayName": "Card Type",
+      "value": "Lightning"
+     },
+     {
+      "name": "Stage",
+      "displayName": "Stage",
+      "value": "Basic"
+     }
+    ]
+   },
+   {
+    "productId": 517045,
+    "name": "Charizard ex - 199/165",
+    "cleanName": "Charizard ex 199 165",
+    "groupId": 23237,
+    "url": "https://www.tcgplayer.com/product/517045/pokemon-sv-scarlet-and-violet-151-charizard-ex-199-165",
+    "extendedData": [
+     {
+      "name": "Number",
+      "displayName": "Card Number",
+      "value": "199/165"
+     },
+     {
+      "name": "Rarity",
+      "displayName": "Rarity",
+      "value": "Special Illustration Rare"
+     },
+     {
+      "name": "Card Type",
+      "displayName": "Card Type",
+      "value": "Fire"
+     },
+     {
+      "name": "Stage",
+      "displayName": "Stage",
+      "value": "Stage 2"
+     }
+    ]
+   }
+  ]
+ },
+ "prices": {
+  "results": [
+   {
+    "productId": 502558,
+    "lowPrice": 5.27,
+    "midPrice": 8.89,
+    "highPrice": 126.84,
+    "marketPrice": 8.86,
+    "directLowPrice": 12.25,
+    "subTypeName": "Holofoil"
+   },
+   {
+    "productId": 503313,
+    "lowPrice": 463.99,
+    "midPrice": 581.34,
+    "highPrice": 1787.01,
+    "marketPrice": 484.45,
+    "directLowPrice": null,
+    "subTypeName": "Normal"
+   },
+   {
+    "productId": 504467,
+    "lowPrice": 24.0,
+    "midPrice": 29.99,
+    "highPrice": 276.31,
+    "marketPrice": 26.0,
+    "directLowPrice": null,
+    "subTypeName": "Normal"
+   },
+   {
+    "productId": 517033,
+    "lowPrice": 0.2,
+    "midPrice": 0.74,
+    "highPrice": 75.0,
+    "marketPrice": 0.65,
+    "directLowPrice": 0.44,
+    "subTypeName": "Reverse Holofoil"
+   },
+   {
+    "productId": 517033,
+    "lowPrice": 0.05,
+    "midPrice": 0.3,
+    "highPrice": 19.56,
+    "marketPrice": 0.27,
+    "directLowPrice": 0.27,
+    "subTypeName": "Normal"
+   },
+   {
+    "productId": 517045,
+    "lowPrice": 219.53,
+    "midPrice": 335.5,
+    "highPrice": 10000.0,
+    "marketPrice": 299.58,
+    "directLowPrice": 276.39,
+    "subTypeName": "Holofoil"
+   }
+  ]
+ }
+}
