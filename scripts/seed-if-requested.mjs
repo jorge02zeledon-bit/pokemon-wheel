@@ -1,13 +1,16 @@
 /**
- * Runs the database seed during a Vercel build only when RUN_SEED=true.
- * Use it for the first deployment, then remove the variable: the seed would
- * otherwise reset product names/values to their starting values on every build.
+ * Runs the database seed during a Vercel build only when RUN_SEED is set to a
+ * truthy value (true / 1 / yes / on, any case). The seed is non-destructive:
+ * it adds missing content and never overwrites admin edits.
  */
 import { execSync } from "node:child_process";
 
-if (process.env.RUN_SEED === "true") {
-  console.log("RUN_SEED=true: running database seed…");
+const raw = process.env.RUN_SEED;
+const wanted = typeof raw === "string" && ["true", "1", "yes", "on"].includes(raw.trim().replace(/^["']|["']$/g, "").toLowerCase());
+
+if (wanted) {
+  console.log("RUN_SEED is on: running database seed…");
   execSync("npx prisma db seed", { stdio: "inherit" });
 } else {
-  console.log("RUN_SEED not set: skipping database seed.");
+  console.log(raw === undefined ? "RUN_SEED is not set: skipping database seed." : `RUN_SEED is set to ${JSON.stringify(raw)}, which is not a truthy value: skipping database seed.`);
 }
