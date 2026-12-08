@@ -3,6 +3,8 @@ import { listSetsForAdmin } from "@/server/admin/sets";
 import { CardSyncAll, CardSyncOne } from "@/components/admin/CardSync";
 
 export const metadata = { title: "Admin · Market sets" };
+/** Card sync server actions run under this page: allow a full set per call on Vercel. */
+export const maxDuration = 60;
 
 export default async function AdminSetsPage() {
   const sets = await listSetsForAdmin();

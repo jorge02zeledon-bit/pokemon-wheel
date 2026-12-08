@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { createId as cuid } from "@paralleldrive/cuid2";
 import { prisma } from "../db";
 import { cardDisplayName, ext, headlinePriceCents, isCard, isExpansionGroup, parentGroup, type TcgGroup, type TcgPrice, type TcgProduct } from "@/lib/card-prices";
 
@@ -118,6 +119,13 @@ export async function syncGroup(groupId: number, fetchImpl: typeof fetch = fetch
 
   const existing = new Map((await prisma.card.findMany({ where: { setId: set.id }, select: { id: true, apiId: true, priceCents: true } })).map((c) => [c.apiId, c]));
   let cards = 0, sealed = 0, priced = 0, changed = 0, created = 0;
+
+  // Build every row first, then write in bulk: one multi-row upsert per chunk
+  // and one createMany for price points, instead of two round trips per card.
+  const now = new Date();
+  type RowT = { apiId: string; kind: "CARD" | "SEALED"; productId: number; name: string; number: string; rarity: string | null; supertype: string; subtypes: string[]; prices: object; priceCents: number | null; priceVariant: string | null; url: string | null };
+  const rows: RowT[] = [];
+  const pricePoints: { apiId: string; priceCents: number }[] = [];
   for (const p of products) {
     const card = isCard(p);
     if (card) cards++;
@@ -125,19 +133,37 @@ export async function syncGroup(groupId: number, fetchImpl: typeof fetch = fetch
     const head = headlinePriceCents(prices.get(p.productId) ?? []);
     if (head) priced++;
     const apiId = `tcg-${p.productId}`;
-    const data = {
-      setId: set.id, kind: card ? ("CARD" as const) : ("SEALED" as const), tcgplayerProductId: p.productId,
-      name: cardDisplayName(p), number: ext(p, "Number") ?? "", rarity: ext(p, "Rarity"), supertype: card ? (ext(p, "Card Type") ? "Pokémon" : "Trainer") : "Sealed",
-      subtypes: [ext(p, "Card Type"), ext(p, "Stage")].filter((x): x is string => !!x), artist: null,
-      priceCents: head?.cents ?? null, priceVariant: head?.variant ?? null, prices: (prices.get(p.productId) ?? []) as object, pricedAt: new Date(), tcgplayerUrl: p.url ?? null,
-    };
     const prev = existing.get(apiId);
-    const row = prev ? await prisma.card.update({ where: { id: prev.id }, data }) : await prisma.card.create({ data: { ...data, apiId } });
     if (!prev) created++;
     if (head && (!prev || prev.priceCents !== head.cents)) {
       changed++;
-      await prisma.cardPriceRecord.create({ data: { cardId: row.id, priceCents: head.cents } });
+      pricePoints.push({ apiId, priceCents: head.cents });
     }
+    rows.push({
+      apiId, kind: card ? "CARD" : "SEALED", productId: p.productId, name: cardDisplayName(p), number: ext(p, "Number") ?? "", rarity: ext(p, "Rarity"),
+      supertype: card ? (ext(p, "Card Type") ? "Pokémon" : "Trainer") : "Sealed", subtypes: [ext(p, "Card Type"), ext(p, "Stage")].filter((x): x is string => !!x),
+      prices: prices.get(p.productId) ?? [], priceCents: head?.cents ?? null, priceVariant: head?.variant ?? null, url: p.url ?? null,
+    });
+  }
+
+  const CHUNK = 150;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const chunk = rows.slice(i, i + CHUNK);
+    const values = chunk.map(
+      (r) => Prisma.sql`(${cuid()}, ${set.id}, ${r.apiId}, ${r.kind}::"CardKind", ${r.productId}, ${r.name}, ${r.number}, ${r.rarity}, ${r.supertype}, ${r.subtypes}::text[], ${JSON.stringify(r.prices)}::jsonb, ${r.priceCents}, ${r.priceVariant}, ${now}, ${r.url}, ${now}, ${now})`,
+    );
+    await prisma.$executeRaw`
+      INSERT INTO "Card" ("id", "setId", "apiId", "kind", "tcgplayerProductId", "name", "number", "rarity", "supertype", "subtypes", "prices", "priceCents", "priceVariant", "pricedAt", "tcgplayerUrl", "createdAt", "updatedAt")
+      VALUES ${Prisma.join(values)}
+      ON CONFLICT ("apiId") DO UPDATE SET
+        "setId" = EXCLUDED."setId", "kind" = EXCLUDED."kind", "tcgplayerProductId" = EXCLUDED."tcgplayerProductId", "name" = EXCLUDED."name", "number" = EXCLUDED."number",
+        "rarity" = EXCLUDED."rarity", "supertype" = EXCLUDED."supertype", "subtypes" = EXCLUDED."subtypes", "prices" = EXCLUDED."prices", "priceCents" = EXCLUDED."priceCents",
+        "priceVariant" = EXCLUDED."priceVariant", "pricedAt" = EXCLUDED."pricedAt", "tcgplayerUrl" = EXCLUDED."tcgplayerUrl", "updatedAt" = EXCLUDED."updatedAt"`;
+  }
+
+  if (pricePoints.length > 0) {
+    const ids = new Map((await prisma.card.findMany({ where: { apiId: { in: pricePoints.map((p) => p.apiId) } }, select: { id: true, apiId: true } })).map((c) => [c.apiId, c.id]));
+    await prisma.cardPriceRecord.createMany({ data: pricePoints.map((p) => ({ cardId: ids.get(p.apiId)!, priceCents: p.priceCents, recordedAt: now })) });
   }
   await prisma.cardSet.update({ where: { id: set.id }, data: { cardsSyncedAt: new Date(), cardCount: cards } });
   return { setId: set.id, setName: set.name, products: products.length, cards, sealed, priced, changed, created };
